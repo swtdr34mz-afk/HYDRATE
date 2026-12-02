@@ -28,7 +28,7 @@ const float FCY[5] = {738, 738, 738, 906, 906};
 constexpr float FCS = 92;                       /* the filter knobs' size */
 /* module select: the columns and rows of the diagram */
 const float MSC[9] = {562, 670, 778, 896, 1010, 1122, 1232, 1344, 1452};
-constexpr float MBW = 80, MBH = 48;
+constexpr float MBW = 80, MBH = 28;
 /* its rows: the envelopes, osc 1, filter 1, the mixer's line, filter 2, osc 3, the LFOs */
 constexpr float Y_ENV = 690, Y_O1 = 760, Y_F1 = 788, Y_MID = 830, Y_F2 = 872, Y_O3 = 900, Y_LFO = 1000;
 struct MsPlace {
@@ -36,17 +36,23 @@ struct MsPlace {
     float cx, cy;
     const char *text;
 };
+/* MODULE SELECT as a patchbay: the sound's way down the left (sources, mutants, mixer, filters, amp), effects,
+ * envelopes and LFOs on the right; each module a jack with its button below, patch cables between the jacks */
+constexpr float PY1 = 712, PY2 = 787, PY3 = 862, PY4 = 937, PY5 = 1012;
 const MsPlace MSP[] = {
-    {Panel::M_OSC1, MSC[0], Y_O1, "OSC\n1"},      {Panel::M_MUT1, MSC[1], Y_O1, "MUTANT\n1"},  {Panel::M_MUT2, MSC[2], Y_O1, "MUTANT\n2"},
-    {Panel::M_OSC2, MSC[0], Y_MID, "OSC\n2"},      {Panel::M_MUT3, MSC[1], Y_MID, "MUTANT\n3"},  {Panel::M_MUT4, MSC[2], Y_MID, "MUTANT\n4"},
-    {Panel::M_OSC3, MSC[0], Y_O3, "OSC\n3"},      {Panel::M_RING, MSC[2], Y_O3, "RING-\nNOISE"}, {Panel::M_MIXER, MSC[3], Y_MID, "MIXER"},
-    {Panel::M_F1, MSC[4], Y_F1, "FILTER\n1"},     {Panel::M_F2, MSC[4], Y_F2, "FILTER\n2"},    {Panel::M_AMP, MSC[5], Y_MID, "AMP"},
-    {Panel::M_PREFX, MSC[6], Y_MID, "PRE-FX"},     {Panel::M_DELAY, MSC[7], Y_F1, "DELAY"},     {Panel::M_REVERB, MSC[7], Y_F2, "REVERB"},
-    {Panel::M_POSTFX, MSC[8], Y_MID, "POST-FX"},
-    {Panel::M_ENV1, MSC[4], Y_ENV, "ENV\n1"},      {Panel::M_ENV1 + 1, MSC[5], Y_ENV, "ENV\n2"}, {Panel::M_ENV1 + 2, MSC[6], Y_ENV, "ENV\n3"},
-    {Panel::M_ENV1 + 3, MSC[7], Y_ENV, "ENV\n4"},  {Panel::M_ENV1 + 4, MSC[8], Y_ENV, "ENV\n5"},
-    {Panel::M_LFO1, MSC[4], Y_LFO, "LFO\n1"},      {Panel::M_LFO1 + 1, MSC[5], Y_LFO, "LFO\n2"}, {Panel::M_LFO1 + 2, MSC[6], Y_LFO, "LFO\n3"},
-    {Panel::M_LFO1 + 3, MSC[7], Y_LFO, "LFO\n4"},  {Panel::M_LFO1 + 4, MSC[8], Y_LFO, "LFO\n5"}};
+    {Panel::M_OSC1, 590, PY1, "OSC 1"},    {Panel::M_OSC2, 700, PY1, "OSC 2"},    {Panel::M_OSC3, 810, PY1, "OSC 3"},
+    {Panel::M_RING, 920, PY1, "RING-NOISE"},
+    {Panel::M_MUT1, 590, PY2, "MUTANT 1"}, {Panel::M_MUT2, 700, PY2, "MUTANT 2"}, {Panel::M_MUT3, 810, PY2, "MUTANT 3"},
+    {Panel::M_MUT4, 920, PY2, "MUTANT 4"},
+    {Panel::M_MIXER, 755, PY3, "MIXER"},
+    {Panel::M_F1, 680, PY4, "FILTER 1"},  {Panel::M_F2, 830, PY4, "FILTER 2"},
+    {Panel::M_AMP, 755, PY5, "AMP"},
+    {Panel::M_PREFX, 1110, PY1, "PRE-FX"}, {Panel::M_DELAY, 1210, PY1, "DELAY"}, {Panel::M_REVERB, 1310, PY1, "REVERB"},
+    {Panel::M_POSTFX, 1410, PY1, "POST-FX"},
+    {Panel::M_ENV1, 1090, PY3, "ENV 1"},     {Panel::M_ENV1 + 1, 1176, PY3, "ENV 2"}, {Panel::M_ENV1 + 2, 1262, PY3, "ENV 3"},
+    {Panel::M_ENV1 + 3, 1348, PY3, "ENV 4"}, {Panel::M_ENV1 + 4, 1434, PY3, "ENV 5"},
+    {Panel::M_LFO1, 1090, PY5, "LFO 1"},     {Panel::M_LFO1 + 1, 1176, PY5, "LFO 2"}, {Panel::M_LFO1 + 2, 1262, PY5, "LFO 3"},
+    {Panel::M_LFO1 + 3, 1348, PY5, "LFO 4"}, {Panel::M_LFO1 + 4, 1434, PY5, "LFO 5"}};
 juce::Rectangle<float> msRect(const MsPlace &m) { return {m.cx - MBW / 2, m.cy - MBH / 2, MBW, MBH}; }
 
 bool bipolarKind(const ParamDef &d)
@@ -746,7 +752,7 @@ void Panel::build()
     /* MODULE SELECT */
     for (const auto &m : MSP) {
         int mod = m.module;
-        button(msRect(m), m.text, [this, mod] { open((Module)mod); }, [this, mod] { return module == mod; }, Lit::orange, 12.5f);
+        button(msRect(m), m.text, [this, mod] { open((Module)mod); }, [this, mod] { return module == mod; }, Lit::orange, 11.0f);
     }
 }
 
@@ -1413,54 +1419,77 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         }
     }
 
-    /* MODULE SELECT: the signal flow */
+    /* MODULE SELECT: a patchbay - jacks, their buttons below, patch cables between them */
     drawWell(g, R_MS, "MODULE SELECT");
-    auto at = [&](int mod) -> juce::Point<float> {
+    auto jack = [&](int mod) -> juce::Point<float> {
         for (const auto &m : MSP)
             if (m.module == mod)
-                return {m.cx, m.cy};
+                return {m.cx, m.cy - 30.0f};
         return {};
     };
-    g.setColour(col::line.withAlpha(0.85f));
-    auto hl = [&](float x0, float x1, float y) { g.drawLine(x0, y, x1, y, 1.8f); };
-    auto vl = [&](float x, float y0, float y1) { g.drawLine(x, y0, x, y1, 1.8f); };
-    float busX = MSC[2] + MBW / 2 + 20;
-    hl(MSC[0], busX, Y_O1);
-    hl(MSC[0], busX, Y_MID);
-    hl(MSC[2], busX, Y_O3);
-    hl(MSC[0], MSC[0] + 30, Y_O3);
-    vl(MSC[0] + 30, Y_O3, Y_O3 + 30);
-    hl(MSC[0] + 30, busX, Y_O3 + 30);
-    vl(busX, Y_O1, Y_O3 + 30);
-    hl(busX, MSC[3], Y_MID);
-    hl(MSC[3], MSC[4] - MBW / 2 - 14, Y_MID);
-    vl(MSC[4] - MBW / 2 - 14, Y_F1, Y_F2);
-    hl(MSC[4] - MBW / 2 - 14, MSC[4], Y_F1);
-    hl(MSC[4] - MBW / 2 - 14, MSC[4], Y_F2);
-    vl(MSC[4] + MBW / 2 + 12, Y_F1, Y_F2);
-    hl(MSC[4], MSC[4] + MBW / 2 + 12, Y_F1);
-    hl(MSC[4], MSC[4] + MBW / 2 + 12, Y_F2);
-    vl(MSC[4], Y_F1, Y_F2);
-    hl(MSC[4] + MBW / 2 + 12, MSC[6], Y_MID);
-    hl(MSC[6], MSC[7] - MBW / 2 - 12, Y_MID);
-    vl(MSC[7] - MBW / 2 - 12, Y_F1, Y_MID);
-    hl(MSC[7] - MBW / 2 - 12, MSC[7], Y_F1);
-    vl(MSC[7], Y_F1, Y_F2);
-    hl(MSC[7], MSC[7] + MBW / 2 + 10, Y_F2);
-    vl(MSC[7] + MBW / 2 + 10, Y_MID, Y_F2);
-    hl(MSC[7] + MBW / 2 + 10, MSC[8], Y_MID);
-    /* the envelopes' and LFOs' bars, the dotted pre-wiring (ENV 1 and LFO 1 to the filters, ENV 2 and LFO 2 to the amp) */
-    g.setColour(col::title);
-    g.fillRect(Rectangle<float>(MSC[4] - 60, Y_ENV - 2.5f, MSC[8] - MSC[4] + 112, 5.0f));
-    g.fillRect(Rectangle<float>(MSC[4] - 60, Y_LFO - 2.5f, MSC[8] - MSC[4] + 112, 5.0f));
-    g.setColour(col::line.withAlpha(0.8f));
-    float dash[2] = {3.0f, 3.0f};
-    auto dl = [&](float x, float y0, float y1) { g.drawDashedLine(Line<float>(x, y0, x, y1), dash, 2, 1.4f); };
-    dl(MSC[4], Y_ENV + MBH / 2, Y_F1 - MBH / 2);
-    dl(MSC[5], Y_ENV + MBH / 2, Y_MID - MBH / 2);
-    dl(MSC[4], Y_F2 + MBH / 2, Y_LFO - MBH / 2);
-    dl(MSC[5], Y_MID + MBH / 2, Y_LFO - MBH / 2);
-    (void)at;
+    drawLegend(g, "EFFECTS", Rectangle<float>(1056, 656, 120, 14), 9.5f, Justification::centredLeft, col::dim);
+    drawLegend(g, "ENVELOPES", Rectangle<float>(1056, 806, 120, 14), 9.5f, Justification::centredLeft, col::dim);
+    drawLegend(g, "LFOS", Rectangle<float>(1056, 956, 120, 14), 9.5f, Justification::centredLeft, col::dim);
+    {
+        float dash[2] = {4.0f, 4.0f};
+        g.setColour(col::dim.withAlpha(0.35f));
+        g.drawDashedLine(Line<float>(1040, 664, 1040, 1032), dash, 2, 1.2f);
+    }
+    /* the jacks: a nut, a black hole */
+    for (const auto &m : MSP) {
+        auto c = Point<float>(m.cx, m.cy - 30.0f);
+        g.setColour(Colours::black.withAlpha(0.5f));
+        g.fillEllipse(c.x - 10, c.y - 9, 21, 21);
+        g.setGradientFill(ColourGradient(Colour(0xffd8dde2), c.x - 8, c.y - 8, Colour(0xff4a4e54), c.x + 8, c.y + 8, false));
+        Path nut;
+        nut.addPolygon(c, 6, 10.0f, 0.3f);
+        g.fillPath(nut);
+        g.setColour(Colour(0xff101113));
+        g.fillEllipse(c.x - 5, c.y - 5, 10, 10);
+        g.setColour(Colours::white.withAlpha(0.25f));
+        g.drawEllipse(c.x - 5, c.y - 5, 10, 10, 0.8f);
+    }
+    /* the cables: sagging, each with its shadow, a sheen and a plug at both ends */
+    auto cable = [&](int from, int to, Colour col) {
+        auto a = jack(from), b = jack(to);
+        float d = a.getDistanceFrom(b), sag = 18.0f + d * 0.22f;
+        Path p;
+        p.startNewSubPath(a);
+        p.cubicTo(a.x, a.y + sag, b.x, b.y + sag, b.x, b.y);
+        g.setColour(Colours::black.withAlpha(0.35f));
+        g.strokePath(p, PathStrokeType(6.0f, PathStrokeType::curved, PathStrokeType::rounded), AffineTransform::translation(2.5f, 5.0f));
+        g.setColour(col.darker(0.6f));
+        g.strokePath(p, PathStrokeType(6.0f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour(col);
+        g.strokePath(p, PathStrokeType(4.2f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour(Colours::white.withAlpha(0.35f));
+        g.strokePath(p, PathStrokeType(1.2f, PathStrokeType::curved, PathStrokeType::rounded), AffineTransform::translation(-0.8f, -0.8f));
+        for (auto e : {a, b}) {
+            g.setGradientFill(ColourGradient(Colour(0xffeef1f4), e.x - 4, e.y, Colour(0xff55595e), e.x + 4, e.y, false));
+            g.fillRoundedRectangle(e.x - 4.0f, e.y - 4.0f, 8.0f, 13.0f, 2.0f);
+            g.setColour(col.darker(0.2f));
+            g.fillRoundedRectangle(e.x - 4.5f, e.y + 8.0f, 9.0f, 7.0f, 2.5f);
+        }
+    };
+    const Colour red(0xffd8352a), yel(0xffe8c21e), blu(0xff2a7ad8), wht(0xffd8dcdc), grn(0xffb4ff1e), blk(0xff2a2c30);
+    cable(Panel::M_OSC1, Panel::M_MUT1, red);
+    cable(Panel::M_MUT1, Panel::M_MUT2, red);
+    cable(Panel::M_OSC2, Panel::M_MUT3, blu);
+    cable(Panel::M_MUT3, Panel::M_MUT4, blu);
+    cable(Panel::M_MUT2, Panel::M_MIXER, red);
+    cable(Panel::M_MUT4, Panel::M_MIXER, blu);
+    cable(Panel::M_OSC3, Panel::M_MIXER, wht);
+    cable(Panel::M_RING, Panel::M_MIXER, yel);
+    cable(Panel::M_MIXER, Panel::M_F1, blk);
+    cable(Panel::M_MIXER, Panel::M_F2, blk);
+    cable(Panel::M_F1, Panel::M_AMP, wht);
+    cable(Panel::M_F2, Panel::M_AMP, wht);
+    cable(Panel::M_AMP, Panel::M_PREFX, grn);
+    cable(Panel::M_PREFX, Panel::M_DELAY, blk);
+    cable(Panel::M_DELAY, Panel::M_REVERB, blk);
+    cable(Panel::M_REVERB, Panel::M_POSTFX, blk);
+    cable(Panel::M_ENV1, Panel::M_F1, yel);
+    cable(Panel::M_LFO1 + 1, Panel::M_OSC3, blu);
     drawSurface(g, Rectangle<float>(0, 0, (float)W, (float)H), density);
 }
 
