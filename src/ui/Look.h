@@ -20,8 +20,10 @@ inline juce::Colour panel{0xff0a5670}, well{0xff031a24}, wellEdge{0xff2a90b0}, t
 }
 /* three looks: LIQUID (translucent aqua case, water inside), METAL (dark brushed steel, white print, white OLED),
  * Y2K (purple and chrome, neon pink). setSkin sets the colours and forgets the pictures made in the old look. */
-enum class Skin { liquid, metal, y2k };
+enum class Skin { liquid, metal, y2k, acid };
 inline Skin skin = Skin::liquid;
+/* the steel looks (brushed panel, black inlays, no water): METAL and ACID (anthracite, acid-green light) */
+inline bool steelSkin() { return skin == Skin::metal || skin == Skin::acid; }
 void setSkin(Skin);
 juce::String skinName(Skin);
 

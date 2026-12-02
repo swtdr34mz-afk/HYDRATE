@@ -573,7 +573,7 @@ void Panel::build()
     button({1106, SY2, SBW, SBH}, "PANIC", [P] { P->panicNow(); }, [] { return false; }, Lit::orange, 11.5f);
     /* the look: LIQUID - METAL - Y2K, for every instance */
     button({228, 150, 76, 28}, "SKIN", [this] {
-        int k = ((int)skin + 1) % 3;
+        int k = ((int)skin + 1) % 4;
         setSkin((Skin)k);
         winsize::rememberSkin("HYDRATE", k);
         background = juce::Image();
@@ -813,7 +813,7 @@ void Panel::timerCallback()
         s += proc.lfoNow[l].load() * 0.3;
     if (proc.patchName().length() > 17)                          /* (a long name scrolls) */
         s += (double)(juce::Time::getMillisecondCounter() / 260u);
-    if (skin != Skin::metal && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
+    if (!steelSkin() && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
         s += juce::Time::getMillisecondCounterHiRes();
     if (s != sig) {
         sig = s;
@@ -1364,10 +1364,10 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         drop.closeSubPath();
         g.setColour(Colours::black.withAlpha(0.35f));
         g.fillPath(drop, AffineTransform::translation(1.5f, 2.5f));
-        const bool metal = skin == Skin::metal, y2k = skin == Skin::y2k;
+        const bool metal = steelSkin(), y2k = skin == Skin::y2k, acid = skin == Skin::acid;
         const Colour glowC = y2k ? Colour(0xffff2fd0) : Colour(0xff28d8ff);
-        g.setGradientFill(ColourGradient(metal ? Colour(0xfff4f6f8) : y2k ? Colour(0xffffd0f6) : Colour(0xffc8fbff), x + 12, y + 30,
-                                         metal ? Colour(0xff6a7078) : y2k ? Colour(0xff8a1ab0) : Colour(0xff0a6f9a), x + 50, y + 80, false));
+        g.setGradientFill(ColourGradient(acid ? Colour(0xffe8ffb0) : metal ? Colour(0xfff4f6f8) : y2k ? Colour(0xffffd0f6) : Colour(0xffc8fbff), x + 12, y + 30,
+                                         acid ? Colour(0xff5a8a00) : metal ? Colour(0xff6a7078) : y2k ? Colour(0xff8a1ab0) : Colour(0xff0a6f9a), x + 50, y + 80, false));
         g.fillPath(drop);
         g.setColour(Colours::white.withAlpha(0.55f));                 /* the drop's glint */
         g.fillEllipse(x + 14, y + 44, 9, 15);
@@ -1586,7 +1586,7 @@ void Panel::paintWater(juce::Graphics &g)
     float pk = 0.0f;
     for (int i = 0; i < 512; i += 4) pk = jmax(pk, std::fabs(proc.scopeCopy(i)));
     waterLevel += (jlimit(0.0f, 1.0f, pk * 1.6f) - waterLevel) * (pk * 1.6f > waterLevel ? 0.25f : 0.04f);
-    if (skin == Skin::metal)
+    if (steelSkin())
         return;
     const bool y2k = skin == Skin::y2k;
     double t = juce::Time::getMillisecondCounterHiRes() * 0.001;

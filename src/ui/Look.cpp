@@ -54,6 +54,12 @@ void setSkin(Skin k)
         col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xffdfe8f2); col::ringOff = Colour(0xff1c1e21); col::ledOff = Colour(0xff17181a);
         lcd::bg = Colour(0xff020304); lcd::lit = Colour(0xfff0f6ff); lcd::glow = Colour(0xff9cc4ff); lcd::dimLit = Colour(0xff8794a2);
         break;
+    case Skin::acid:
+        col::panel = Colour(0xff35373b); col::well = Colour(0xff17181a); col::wellEdge = Colour(0xff3c3e42); col::title = Colour(0xffb4ff1e);
+        col::legend = Colour(0xffeef0ec); col::dim = Colour(0xffb0b4ae); col::orangeLit = Colour(0xffc4ff3a); col::orangeDim = Colour(0xff6c9a14);
+        col::whiteLit = Colour(0xfff4fff0); col::blueLit = Colour(0xffd8ff8a); col::ringOff = Colour(0xff1c1e1a); col::ledOff = Colour(0xff1a1c18);
+        lcd::bg = Colour(0xff030402); lcd::lit = Colour(0xffc8ff4a); lcd::glow = Colour(0xff7acc00); lcd::dimLit = Colour(0xff7a9a40);
+        break;
     case Skin::y2k:
         col::panel = Colour(0xff4a1a8a); col::well = Colour(0xff14042a); col::wellEdge = Colour(0xffe0d8f0); col::title = Colour(0xffff8ef0);
         col::legend = Colour(0xffffffff); col::dim = Colour(0xffead8ff); col::orangeLit = Colour(0xffff7ae6); col::orangeDim = Colour(0xffb04aa8);
@@ -62,7 +68,7 @@ void setSkin(Skin k)
         break;
     }
 }
-juce::String skinName(Skin k) { return k == Skin::metal ? "METAL" : k == Skin::y2k ? "Y2K" : "LIQUID"; }
+juce::String skinName(Skin k) { return k == Skin::metal ? "METAL" : k == Skin::y2k ? "Y2K" : k == Skin::acid ? "ACID" : "LIQUID"; }
 juce::Font font(Face f, float height) { return juce::Font(juce::FontOptions(get().t[(int)f]).withHeight(height)); }
 
 Look::Look()
@@ -175,7 +181,7 @@ static const juce::Image &grain(float density)
 {
     /* the moulded plastic's fine texture: a spark-eroded stipple, one texel a screen pixel (METAL: brushed) */
     int key = juce::jlimit(1, 8, (int)std::lround(density * 2.0f));
-    if (skin == Skin::metal) {
+    if (steelSkin()) {
         auto &b = get().grain[100 + key];
         if (b.isNull())
             b = brushed(512, 1234 + key, juce::jmax(20, (int)(60 * density)), juce::jmax(3, (int)(8 * density)), 0.07f, 0.035f);
@@ -238,8 +244,9 @@ static const juce::Image &rubber()
 void drawPanel(juce::Graphics &g, juce::Rectangle<float> r, float)
 {
     using namespace juce;
-    if (skin == Skin::metal) {           /* dark graphite steel, lighter where the light falls */
-        g.setGradientFill(ColourGradient(Colour(0xff4a4f55), r.getX(), r.getY(), Colour(0xff15171a), r.getRight(), r.getBottom(), false));
+    if (steelSkin()) {                   /* dark graphite steel (ACID: anthracite), lighter where the light falls */
+        bool a = skin == Skin::acid;
+        g.setGradientFill(ColourGradient(a ? Colour(0xff484a50) : Colour(0xff4a4f55), r.getX(), r.getY(), a ? Colour(0xff1e1f22) : Colour(0xff15171a), r.getRight(), r.getBottom(), false));
         g.fillRect(r);
         return;
     }
@@ -305,7 +312,7 @@ void drawMetal(juce::Graphics &g, juce::Rectangle<float> r, float density)
                 g.drawImage(gr, Rectangle<float>(x, y, tile, tile), RectanglePlacement::stretchToFit);
         g.setOpacity(1.0f);
     }
-    if (skin == Skin::metal) {
+    if (steelSkin()) {
         /* (the brushing, strong for contrast) */
         const Image &gb = grain(density);
         float tb = (float)gb.getWidth() / juce::jmax(0.5f, density);
@@ -455,26 +462,27 @@ static void drawWellMetal(juce::Graphics &g, juce::Rectangle<float> r, const juc
     /* a black inlay pressed into the steel, a fine light line around it, the title in white */
     g.setColour(Colours::black.withAlpha(0.5f));
     g.fillRoundedRectangle(r.translated(1.5f, 2.5f), 4.0f);
-    g.setGradientFill(ColourGradient(Colour(0xff1a1c1f), r.getX(), r.getY(), Colour(0xff08090a), r.getX(), r.getBottom(), false));
+    const bool acid = skin == Skin::acid;
+    g.setGradientFill(ColourGradient(acid ? Colour(0xff26282b) : Colour(0xff1a1c1f), r.getX(), r.getY(), acid ? Colour(0xff141517) : Colour(0xff08090a), r.getX(), r.getBottom(), false));
     g.fillRoundedRectangle(r, 4.0f);
-    g.setColour(Colour(0xffb8c0c8));
+    g.setColour(acid ? Colour(0xff55585e) : Colour(0xffb8c0c8));
     g.drawRoundedRectangle(r.reduced(0.5f), 4.0f, 1.2f);
     g.setColour(Colours::black.withAlpha(0.7f));
     g.drawRoundedRectangle(r.reduced(2.0f), 3.0f, 1.0f);
     if (title.isNotEmpty()) {
         auto band = r.withHeight(30.0f).reduced(16.0f, 5.0f);
         g.setFont(font(Face::heavy, 17.0f).withExtraKerningFactor(0.14f));
-        g.setColour(Colours::white);
+        g.setColour(acid ? col::title : Colours::white);
         g.drawText(title, band, Justification::centredLeft, false);
         int tw = GlyphArrangement::getStringWidthInt(g.getCurrentFont(), title);
-        g.setColour(Colour(0xffb8c0c8));
+        g.setColour(acid ? col::title.withAlpha(0.5f) : Colour(0xffb8c0c8));
         g.fillRect(Rectangle<float>(band.getX() + (float)tw + 10.0f, band.getCentreY(), r.getRight() - band.getX() - (float)tw - 30.0f, 1.2f));
     }
 }
 void drawWell(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &title)
 {
     using namespace juce;
-    if (skin == Skin::metal) { drawWellMetal(g, r, title); return; }
+    if (steelSkin()) { drawWellMetal(g, r, title); return; }
     const bool y2k = skin == Skin::y2k;
     /* a pool of deeper water poured into the plastic: soft corners, its top edge a slow wave, a glassy rim */
     Path p;
@@ -554,7 +562,7 @@ static void paintKnob(juce::Graphics &g, juce::Rectangle<float> r)
         g.fillEllipse(r.translated(R * 0.07f, R * 0.12f).expanded(e));
     }
     /* the skirt */
-    Colour sk = skin == Skin::metal ? Colour(0xff3a3c40) : skin == Skin::y2k ? Colour(0xff7a3ab0) : Colour(0xff2b6f86);
+    Colour sk = steelSkin() ? Colour(0xff3a3c40) : skin == Skin::y2k ? Colour(0xff7a3ab0) : Colour(0xff2b6f86);
     g.setGradientFill(ColourGradient(sk, c.x - R * 0.6f, c.y - R * 0.6f, Colour(0xff040306), c.x + R * 0.7f, c.y + R * 0.8f, false));
     g.fillEllipse(r);
     for (int i = 0; i < 60; i++) {
@@ -579,7 +587,7 @@ static void paintKnob(juce::Graphics &g, juce::Rectangle<float> r)
         float refl = 0.5f + 0.5f * std::cos(2.0f * (am - 0.7f));
         refl = refl * refl;
         float side = 0.5f + 0.5f * std::cos(am + 2.3f);          /* (the lit half a little brighter) */
-        float v = skin == Skin::metal ? 0.50f + 0.40f * refl + 0.08f * side : 0.55f + 0.35f * refl + 0.08f * side;
+        float v = steelSkin() ? 0.50f + 0.40f * refl + 0.08f * side : 0.55f + 0.35f * refl + 0.08f * side;
         Path w;
         w.addPieSegment(cap, a0, a1, 0.0f);
         g.setColour(Colour::fromFloatRGBA(v * 0.86f, v * 0.97f, v, 1.0f));
@@ -587,7 +595,7 @@ static void paintKnob(juce::Graphics &g, juce::Rectangle<float> r)
     }
     /* liquid chrome: the room mirrored in it - bright sky on top, the dark horizon, blue water below (METAL: plain
      * spun aluminium; Y2K: the room is violet) */
-    if (skin != Skin::metal) {
+    if (!steelSkin()) {
         const bool v = skin == Skin::y2k;
         ColourGradient env(Colour(0xddf4fdff), cap.getX(), cap.getY(), v ? Colour(0xccf0a8f0) : Colour(0xcc9fe4f5), cap.getX(), cap.getBottom(), false);
         env.addColour(0.40, v ? Colour(0xbbc8a8e0) : Colour(0xbb9cc8d8));
@@ -710,25 +718,26 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, const juce::String 
     }
     /* a drop of gel: smoky translucent when off, bright aqua when on; a glossy highlight on its top half, the
      * light it gathers glowing at its bottom */
-    if (skin == Skin::metal) {
-        /* black rubber in a steel bezel; on, its legend lights white */
+    if (steelSkin()) {
+        /* black rubber in a steel bezel; on, its legend lights white (ACID: acid green) */
+        const Colour on2 = skin == Skin::acid ? col::orangeLit : Colours::white;
         g.setGradientFill(ColourGradient(Colour(0xff6a6e73), b.getX(), b.getY(), Colour(0xff050506), b.getRight(), b.getBottom(), false));
         g.fillRoundedRectangle(b, 4.0f);
         auto fc = b.reduced(1.8f);
         g.setGradientFill(ColourGradient(Colour(0xff2c2d30), fc.getX(), fc.getY(), Colour(0xff121315), fc.getX(), fc.getBottom(), false));
         g.fillRoundedRectangle(fc, 3.0f);
         if (on) {
-            g.setColour(Colours::white.withAlpha(text.isEmpty() ? 0.55f : 0.10f));
+            g.setColour(on2.withAlpha(text.isEmpty() ? 0.55f : 0.10f));
             g.fillRoundedRectangle(fc.reduced(1.0f), 2.5f);
         }
         if (text.isNotEmpty()) {
             g.setFont(font(Face::heavy, printSize(textSize)));
             if (on) {
-                g.setColour(Colours::white.withAlpha(0.25f));
+                g.setColour(on2.withAlpha(0.3f));
                 g.drawFittedText(text, fc.translated(0.8f, 0).toNearestInt(), Justification::centred, 2, 0.8f);
                 g.drawFittedText(text, fc.translated(-0.8f, 0).toNearestInt(), Justification::centred, 2, 0.8f);
             }
-            g.setColour(on ? Colours::white : (dimLegend ? Colour(0xffa9afb5) : Colour(0xffd8dde1)));
+            g.setColour(on ? on2 : (dimLegend ? Colour(0xffa9afb5) : Colour(0xffd8dde1)));
             g.drawFittedText(text, fc.toNearestInt(), Justification::centred, 2, 0.8f);
         }
         return;
