@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.1.2
 - Skins: a SKIN button next to the ? switches the look - LIQUID (the aqua case), METAL (dark brushed steel, white print, white display) and Y2K (violet and chrome, neon pink). Your choice is kept for every DURST.
 - The bubbles in the water rise smoothly now (they jumped about with the water level).
 
