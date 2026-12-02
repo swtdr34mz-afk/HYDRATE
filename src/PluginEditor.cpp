@@ -578,8 +578,8 @@ void Panel::build()
         winsize::rememberSkin("HYDRATE", k);
         background = juce::Image();
         zoomCache = juce::Image();
-        if (auto *ed = getParentComponent()) ed->repaint();
         repaint();
+        if (onSkin) onSkin();
     }, [] { return false; }, Lit::white, 11.5f);
     {
         auto *ls = apv("low_split");
@@ -1852,7 +1852,32 @@ struct HydrateEditor::Shade : juce::Component {
     }
 };
 
-HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), proc(p), panel((hyui::setSkin((hyui::Skin)winsize::lastSkin("HYDRATE")), p))
+static bool steelAcid() { return hyui::skin == hyui::Skin::acid; }
+/* the look changed: ACID shows HYDRATE's first layout in place of the panel */
+void HydrateEditor::showSkin()
+{
+    if (zoomed >= 0) {
+        zoomed = -1;
+        panel.setZoom({}, 1.0f);
+        cpanel.setZoom({}, 1.0f);
+        auto m = panelTransform(-1);
+        panel.setTransform(m);
+        cpanel.setTransform(m);
+        shade->setVisible(false);
+        help.setVisible(true);
+    }
+    panel.setVisible(!steelAcid());
+    cpanel.setVisible(steelAcid());
+    help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
+    help.toFront(false);
+    repaint();
+}
+juce::Rectangle<float> HydrateEditor::secArea(int i) const
+{
+    return steelAcid() ? classic::HydratePanel::sectionArea(i) : HydratePanel::sectionArea(i);
+}
+
+HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), proc(p), panel((hyui::setSkin((hyui::Skin)winsize::lastSkin("HYDRATE")), p)), cpanel(p)
 {
     hyui::printScale = 1.25f;            /* (the desktop panel's small print: larger, readable at the window's usual size) */
     addAndMakeVisible(panel);
@@ -1860,6 +1885,11 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     shade = std::make_unique<Shade>(*this);
     addChildComponent(*shade);
     panel.onSection = [this](int i) { zoomTo(i); };
+    addChildComponent(cpanel);
+    cpanel.setBounds(0, 0, HydratePanel::W, HydratePanel::H);
+    cpanel.onSection = [this](int i) { zoomTo(i); };
+    panel.onSkin = cpanel.onSkin = [this] { showSkin(); };
+    showSkin();
     setWantsKeyboardFocus(true);
     const double W = HydratePanel::W, H = HydratePanel::H;
     auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
@@ -1877,12 +1907,13 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.128f, 0.155f, 0.014f);
+    help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
         swtd::Found f;
         if (&c == &panel) f = panel.tipAt(pt.toFloat());
+        else if (&c == &cpanel) f = cpanel.tipAt(pt.toFloat());
         return f;
     });
 }
@@ -1899,7 +1930,7 @@ juce::AffineTransform HydrateEditor::panelTransform(int section) const
     if (section < 0)
         return juce::AffineTransform::scale(s);
     /* the section (and a margin) as large as the window allows, in its middle; at most 3.5 times the panel's size */
-    auto r = HydratePanel::sectionArea(section).expanded(16.0f);
+    auto r = secArea(section).expanded(16.0f);
     float z = juce::jmin((float)getWidth() / r.getWidth(), (float)getHeight() / r.getHeight(), s * 3.5f);
     float tx = ((float)getWidth() - r.getWidth() * z) * 0.5f - r.getX() * z;
     float ty = ((float)getHeight() - r.getHeight() * z) * 0.5f - r.getY() * z;
@@ -1918,7 +1949,7 @@ void HydrateEditor::zoomTo(int section)
     animFrom = panel.getTransform();
     animTo = panelTransform(section);
     animStart = juce::Time::getMillisecondCounterHiRes() - (isShowing() ? 0.0 : 1000.0);   /* (not on screen: at once) */
-    panel.moving = true;
+    panel.moving = cpanel.moving = true;
     if (section >= 0) {
         shade->setVisible(true);
         shade->toFront(false);
@@ -1936,22 +1967,25 @@ void HydrateEditor::animate()
     juce::AffineTransform m(lerp(animFrom.mat00, animTo.mat00), 0.0f, lerp(animFrom.mat02, animTo.mat02),
                             0.0f, lerp(animFrom.mat11, animTo.mat11), lerp(animFrom.mat12, animTo.mat12));
     panel.setTransform(m);
+    cpanel.setTransform(m);
     auto *sh = static_cast<Shade *>(shade.get());
     if (zoomed >= 0) {
-        sh->hole = HydratePanel::sectionArea(zoomed).transformedBy(m);
+        sh->hole = secArea(zoomed).transformedBy(m);
         sh->repaint();
     }
     if (t >= 1.0) {
         anim.stopTimer();
-        panel.moving = false;
+        panel.moving = cpanel.moving = false;
         const float s = (float)getWidth() / (float)HydratePanel::W;
         if (zoomed >= 0)
-            panel.setZoom(HydratePanel::sectionArea(zoomed), animTo.mat00 / s);
+            (steelAcid() ? (void)cpanel.setZoom(secArea(zoomed), animTo.mat00 / s) : panel.setZoom(secArea(zoomed), animTo.mat00 / s));
         else {
             panel.setZoom({}, 1.0f);
+            cpanel.setZoom({}, 1.0f);
             sh->setVisible(false);
         }
         panel.repaint();
+        cpanel.repaint();
     }
 }
 
@@ -1966,18 +2000,19 @@ bool HydrateEditor::keyPressed(const juce::KeyPress &k)
 
 void HydrateEditor::resized()
 {
-    help.place(0.128f, 0.155f, 0.014f);
+    help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
     float s = (float)getWidth() / (float)HydratePanel::W;
     shade->setBounds(getLocalBounds());
     if (anim.isTimerRunning()) {                         /* (the window changed mid-animation: straight there) */
         anim.stopTimer();
-        panel.moving = false;
+        panel.moving = cpanel.moving = false;
     }
     auto m = panelTransform(zoomed);
     panel.setTransform(m);
+    cpanel.setTransform(m);
     if (zoomed >= 0) {
-        panel.setZoom(HydratePanel::sectionArea(zoomed), m.mat00 / s);
-        static_cast<Shade *>(shade.get())->hole = HydratePanel::sectionArea(zoomed).transformedBy(m);
+        (steelAcid() ? (void)cpanel.setZoom(secArea(zoomed), m.mat00 / s) : panel.setZoom(secArea(zoomed), m.mat00 / s));
+        static_cast<Shade *>(shade.get())->hole = secArea(zoomed).transformedBy(m);
         shade->repaint();
     }
     if (!sized)

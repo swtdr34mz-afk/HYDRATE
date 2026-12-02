@@ -7,7 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- New skin ACID: the old HYDRATE steel - anthracite brushed metal, black inlays, aluminium knobs - now lit in acid green, on DURST's own layout. The SKIN button runs LIQUID - METAL - Y2K - ACID.
+- New skin ACID: the first panel is back - anthracite brushed steel, aluminium knobs, the signal-flow MODULE SELECT - lit in acid green, with the arpeggiator now in the middle. The SKIN button runs LIQUID - METAL - Y2K - ACID.
 
 ## 2.1.2
 - Skins: a SKIN button next to the ? switches the look - LIQUID (the aqua case), METAL (dark brushed steel, white print, white display) and Y2K (violet and chrome, neon pink). Your choice is kept for every DURST.

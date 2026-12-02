@@ -43,24 +43,28 @@ void setSkin(Skin k)
     if (store != nullptr) store->knob.clear();
     switch (k) {
     case Skin::liquid:
+        col::oledBg = Colour(0xff010c14); col::oled = Colour(0xffaafcff); col::oledDim = Colour(0xff4fb6cc);
         col::panel = Colour(0xff0a5670); col::well = Colour(0xff031a24); col::wellEdge = Colour(0xff2a90b0); col::title = Colour(0xff7ff6ff);
         col::legend = Colour(0xffffffff); col::dim = Colour(0xffc6eef8); col::orangeLit = Colour(0xff6ff4ff); col::orangeDim = Colour(0xff3aa8c0);
         col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xff9ff0ff); col::ringOff = Colour(0xff062330); col::ledOff = Colour(0xff052130);
         lcd::bg = Colour(0xff010b13); lcd::lit = Colour(0xffb4fcff); lcd::glow = Colour(0xff28d8ff); lcd::dimLit = Colour(0xff52bcd4);
         break;
     case Skin::metal:
+        col::oledBg = Colour(0xff050506); col::oled = Colour(0xffeef4ff); col::oledDim = Colour(0xff6c7480);
         col::panel = Colour(0xff26292d); col::well = Colour(0xff0d0e10); col::wellEdge = Colour(0xff9aa2aa); col::title = Colour(0xffffffff);
         col::legend = Colour(0xffffffff); col::dim = Colour(0xffc9ced3); col::orangeLit = Colour(0xffffffff); col::orangeDim = Colour(0xff8a9096);
         col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xffdfe8f2); col::ringOff = Colour(0xff1c1e21); col::ledOff = Colour(0xff17181a);
         lcd::bg = Colour(0xff020304); lcd::lit = Colour(0xfff0f6ff); lcd::glow = Colour(0xff9cc4ff); lcd::dimLit = Colour(0xff8794a2);
         break;
     case Skin::acid:
+        col::oledBg = Colour(0xff030402); col::oled = Colour(0xffc8ff4a); col::oledDim = Colour(0xff6c8a30);
         col::panel = Colour(0xff35373b); col::well = Colour(0xff17181a); col::wellEdge = Colour(0xff3c3e42); col::title = Colour(0xffb4ff1e);
         col::legend = Colour(0xffeef0ec); col::dim = Colour(0xffb0b4ae); col::orangeLit = Colour(0xffc4ff3a); col::orangeDim = Colour(0xff6c9a14);
         col::whiteLit = Colour(0xfff4fff0); col::blueLit = Colour(0xffd8ff8a); col::ringOff = Colour(0xff1c1e1a); col::ledOff = Colour(0xff1a1c18);
         lcd::bg = Colour(0xff030402); lcd::lit = Colour(0xffc8ff4a); lcd::glow = Colour(0xff7acc00); lcd::dimLit = Colour(0xff7a9a40);
         break;
     case Skin::y2k:
+        col::oledBg = Colour(0xff0d0216); col::oled = Colour(0xffffa0f2); col::oledDim = Colour(0xffb860c8);
         col::panel = Colour(0xff4a1a8a); col::well = Colour(0xff14042a); col::wellEdge = Colour(0xffe0d8f0); col::title = Colour(0xffff8ef0);
         col::legend = Colour(0xffffffff); col::dim = Colour(0xffead8ff); col::orangeLit = Colour(0xffff7ae6); col::orangeDim = Colour(0xffb04aa8);
         col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xffffa8f2); col::ringOff = Colour(0xff26083e); col::ledOff = Colour(0xff220636);
