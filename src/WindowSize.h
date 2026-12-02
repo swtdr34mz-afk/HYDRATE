@@ -31,7 +31,7 @@ inline void remember(const juce::String &plugin, double s)
 inline int lastSkin(const juce::String &plugin)
 {
     auto f = file(plugin).getSiblingFile("skin.txt");
-    return f.existsAsFile() ? juce::jlimit(0, 3, f.loadFileAsString().trim().getIntValue()) : 0;
+    return f.existsAsFile() ? juce::jlimit(0, 3, f.loadFileAsString().trim().getIntValue()) : 3;   /* (first start: ACID) */
 }
 inline void rememberSkin(const juce::String &plugin, int k)
 {
