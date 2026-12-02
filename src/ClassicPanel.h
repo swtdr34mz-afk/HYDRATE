@@ -104,6 +104,7 @@ private:
     void timerCallback() override;
     void paintBackground(juce::Graphics &, float density);
     void paintDisplay(juce::Graphics &);
+    void paintModScreen(juce::Graphics &);
     void paintMainDisplay(juce::Graphics &);
     Ctl &knob(int param, float cx, float cy, float size, const juce::String &label);
     Ctl &button(juce::Rectangle<float> r, const juce::String &text, std::function<void()> click, std::function<bool()> on,

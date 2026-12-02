@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "ClassicPanel.h"
+#include "ui/Lcd.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
 #include "Fx.h"
@@ -28,7 +29,7 @@ const float FCY[5] = {738, 738, 738, 906, 906};
 constexpr float FCS = 92;                       /* the filter knobs' size */
 /* module select: the columns and rows of the diagram */
 const float MSC[9] = {562, 670, 778, 896, 1010, 1122, 1232, 1344, 1452};
-constexpr float MBW = 80, MBH = 28;
+constexpr float MBW = 136, MBH = 42;
 /* its rows: the envelopes, osc 1, filter 1, the mixer's line, filter 2, osc 3, the LFOs */
 constexpr float Y_ENV = 690, Y_O1 = 760, Y_F1 = 788, Y_MID = 830, Y_F2 = 872, Y_O3 = 900, Y_LFO = 1000;
 struct MsPlace {
@@ -36,23 +37,26 @@ struct MsPlace {
     float cx, cy;
     const char *text;
 };
-/* MODULE SELECT as a patchbay: the sound's way down the left (sources, mutants, mixer, filters, amp), effects,
- * envelopes and LFOs on the right; each module a jack with its button below, patch cables between the jacks */
-constexpr float PY1 = 712, PY2 = 787, PY3 = 862, PY4 = 937, PY5 = 1012;
+/* MODULE SELECT as a screen: six columns of entries (sources, mutants, mix/filter/amp, effects, envelopes, LFOs);
+ * a click on an entry opens its module, the open one lit */
+const juce::Rectangle<float> R_SCR(534, 658, 954, 370);
+constexpr float SCW = 954.0f / 6.0f, SCY0 = 728, SCDY = 58;
+inline float scX(int c) { return 534 + SCW * ((float)c + 0.5f); }
+inline float scY(int r) { return SCY0 + SCDY * (float)r; }
+const char *const SCHEAD[6] = {"SOURCES", "MUTANTS", "MIX / FILTER", "EFFECTS", "ENVELOPES", "LFOS"};
 const MsPlace MSP[] = {
-    {Panel::M_OSC1, 590, PY1, "OSC 1"},    {Panel::M_OSC2, 700, PY1, "OSC 2"},    {Panel::M_OSC3, 810, PY1, "OSC 3"},
-    {Panel::M_RING, 920, PY1, "RING-NOISE"},
-    {Panel::M_MUT1, 590, PY2, "MUTANT 1"}, {Panel::M_MUT2, 700, PY2, "MUTANT 2"}, {Panel::M_MUT3, 810, PY2, "MUTANT 3"},
-    {Panel::M_MUT4, 920, PY2, "MUTANT 4"},
-    {Panel::M_MIXER, 755, PY3, "MIXER"},
-    {Panel::M_F1, 680, PY4, "FILTER 1"},  {Panel::M_F2, 830, PY4, "FILTER 2"},
-    {Panel::M_AMP, 755, PY5, "AMP"},
-    {Panel::M_PREFX, 1110, PY1, "PRE-FX"}, {Panel::M_DELAY, 1210, PY1, "DELAY"}, {Panel::M_REVERB, 1310, PY1, "REVERB"},
-    {Panel::M_POSTFX, 1410, PY1, "POST-FX"},
-    {Panel::M_ENV1, 1090, PY3, "ENV 1"},     {Panel::M_ENV1 + 1, 1176, PY3, "ENV 2"}, {Panel::M_ENV1 + 2, 1262, PY3, "ENV 3"},
-    {Panel::M_ENV1 + 3, 1348, PY3, "ENV 4"}, {Panel::M_ENV1 + 4, 1434, PY3, "ENV 5"},
-    {Panel::M_LFO1, 1090, PY5, "LFO 1"},     {Panel::M_LFO1 + 1, 1176, PY5, "LFO 2"}, {Panel::M_LFO1 + 2, 1262, PY5, "LFO 3"},
-    {Panel::M_LFO1 + 3, 1348, PY5, "LFO 4"}, {Panel::M_LFO1 + 4, 1434, PY5, "LFO 5"}};
+    {Panel::M_OSC1, scX(0), scY(0), "OSC 1"},   {Panel::M_OSC2, scX(0), scY(1), "OSC 2"},   {Panel::M_OSC3, scX(0), scY(2), "OSC 3"},
+    {Panel::M_RING, scX(0), scY(3), "RING-NOISE"},
+    {Panel::M_MUT1, scX(1), scY(0), "MUTANT 1"}, {Panel::M_MUT2, scX(1), scY(1), "MUTANT 2"}, {Panel::M_MUT3, scX(1), scY(2), "MUTANT 3"},
+    {Panel::M_MUT4, scX(1), scY(3), "MUTANT 4"},
+    {Panel::M_MIXER, scX(2), scY(0), "MIXER"},  {Panel::M_F1, scX(2), scY(1), "FILTER 1"}, {Panel::M_F2, scX(2), scY(2), "FILTER 2"},
+    {Panel::M_AMP, scX(2), scY(3), "AMP"},
+    {Panel::M_PREFX, scX(3), scY(0), "PRE-FX"}, {Panel::M_DELAY, scX(3), scY(1), "DELAY"}, {Panel::M_REVERB, scX(3), scY(2), "REVERB"},
+    {Panel::M_POSTFX, scX(3), scY(3), "POST-FX"},
+    {Panel::M_ENV1, scX(4), scY(0), "ENV 1"},     {Panel::M_ENV1 + 1, scX(4), scY(1), "ENV 2"}, {Panel::M_ENV1 + 2, scX(4), scY(2), "ENV 3"},
+    {Panel::M_ENV1 + 3, scX(4), scY(3), "ENV 4"}, {Panel::M_ENV1 + 4, scX(4), scY(4), "ENV 5"},
+    {Panel::M_LFO1, scX(5), scY(0), "LFO 1"},     {Panel::M_LFO1 + 1, scX(5), scY(1), "LFO 2"}, {Panel::M_LFO1 + 2, scX(5), scY(2), "LFO 3"},
+    {Panel::M_LFO1 + 3, scX(5), scY(3), "LFO 4"}, {Panel::M_LFO1 + 4, scX(5), scY(4), "LFO 5"}};
 juce::Rectangle<float> msRect(const MsPlace &m) { return {m.cx - MBW / 2, m.cy - MBH / 2, MBW, MBH}; }
 
 bool bipolarKind(const ParamDef &d)
@@ -1419,78 +1423,51 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         }
     }
 
-    /* MODULE SELECT: a patchbay - jacks, their buttons below, patch cables between them */
+    /* MODULE SELECT: a screen - its glass, the columns' heads, faint guides; the entries are drawn live (paint) */
     drawWell(g, R_MS, "MODULE SELECT");
-    auto jack = [&](int mod) -> juce::Point<float> {
-        for (const auto &m : MSP)
-            if (m.module == mod)
-                return {m.cx, m.cy - 30.0f};
-        return {};
-    };
-    drawLegend(g, "EFFECTS", Rectangle<float>(1056, 656, 120, 14), 9.5f, Justification::centredLeft, col::dim);
-    drawLegend(g, "ENVELOPES", Rectangle<float>(1056, 806, 120, 14), 9.5f, Justification::centredLeft, col::dim);
-    drawLegend(g, "LFOS", Rectangle<float>(1056, 956, 120, 14), 9.5f, Justification::centredLeft, col::dim);
+    lcd::glass(g, R_SCR, 8.0f);
     {
-        float dash[2] = {4.0f, 4.0f};
-        g.setColour(col::dim.withAlpha(0.35f));
-        g.drawDashedLine(Line<float>(1040, 664, 1040, 1032), dash, 2, 1.2f);
+        Graphics::ScopedSaveState ss(g);
+        g.reduceClipRegion(R_SCR.toNearestInt());
+        g.setColour(col::oled.withAlpha(0.05f));                 /* (a fine grid on the glass) */
+        for (float x = R_SCR.getX(); x < R_SCR.getRight(); x += 12.0f) g.fillRect(x, R_SCR.getY(), 1.0f, R_SCR.getHeight());
+        for (float y = R_SCR.getY(); y < R_SCR.getBottom(); y += 12.0f) g.fillRect(R_SCR.getX(), y, R_SCR.getWidth(), 1.0f);
     }
-    /* the jacks: a nut, a black hole */
-    for (const auto &m : MSP) {
-        auto c = Point<float>(m.cx, m.cy - 30.0f);
-        g.setColour(Colours::black.withAlpha(0.5f));
-        g.fillEllipse(c.x - 10, c.y - 9, 21, 21);
-        g.setGradientFill(ColourGradient(Colour(0xffd8dde2), c.x - 8, c.y - 8, Colour(0xff4a4e54), c.x + 8, c.y + 8, false));
-        Path nut;
-        nut.addPolygon(c, 6, 10.0f, 0.3f);
-        g.fillPath(nut);
-        g.setColour(Colour(0xff101113));
-        g.fillEllipse(c.x - 5, c.y - 5, 10, 10);
-        g.setColour(Colours::white.withAlpha(0.25f));
-        g.drawEllipse(c.x - 5, c.y - 5, 10, 10, 0.8f);
-    }
-    /* the cables: sagging, each with its shadow, a sheen and a plug at both ends */
-    auto cable = [&](int from, int to, Colour col) {
-        auto a = jack(from), b = jack(to);
-        float d = a.getDistanceFrom(b), sag = 18.0f + d * 0.22f;
-        Path p;
-        p.startNewSubPath(a);
-        p.cubicTo(a.x, a.y + sag, b.x, b.y + sag, b.x, b.y);
-        g.setColour(Colours::black.withAlpha(0.35f));
-        g.strokePath(p, PathStrokeType(6.0f, PathStrokeType::curved, PathStrokeType::rounded), AffineTransform::translation(2.5f, 5.0f));
-        g.setColour(col.darker(0.6f));
-        g.strokePath(p, PathStrokeType(6.0f, PathStrokeType::curved, PathStrokeType::rounded));
-        g.setColour(col);
-        g.strokePath(p, PathStrokeType(4.2f, PathStrokeType::curved, PathStrokeType::rounded));
-        g.setColour(Colours::white.withAlpha(0.35f));
-        g.strokePath(p, PathStrokeType(1.2f, PathStrokeType::curved, PathStrokeType::rounded), AffineTransform::translation(-0.8f, -0.8f));
-        for (auto e : {a, b}) {
-            g.setGradientFill(ColourGradient(Colour(0xffeef1f4), e.x - 4, e.y, Colour(0xff55595e), e.x + 4, e.y, false));
-            g.fillRoundedRectangle(e.x - 4.0f, e.y - 4.0f, 8.0f, 13.0f, 2.0f);
-            g.setColour(col.darker(0.2f));
-            g.fillRoundedRectangle(e.x - 4.5f, e.y + 8.0f, 9.0f, 7.0f, 2.5f);
+    g.setFont(font(Face::mono, 15.0f));
+    for (int c = 0; c < 6; c++) {
+        auto hr = Rectangle<float>(scX(c) - SCW * 0.5f + 8, R_SCR.getY() + 16, SCW - 16, 22);
+        g.setColour(col::oledDim);
+        g.drawText(SCHEAD[c], hr, Justification::centred);
+        g.fillRect(hr.getX() + 10, hr.getBottom() + 4, hr.getWidth() - 20, 1.0f);
+        if (c > 0) {
+            float dash[2] = {3.0f, 5.0f};
+            g.setColour(col::oledDim.withAlpha(0.35f));
+            g.drawDashedLine(Line<float>(scX(c) - SCW * 0.5f, R_SCR.getY() + 20, scX(c) - SCW * 0.5f, R_SCR.getBottom() - 20), dash, 2, 1.0f);
         }
-    };
-    const Colour red(0xffd8352a), yel(0xffe8c21e), blu(0xff2a7ad8), wht(0xffd8dcdc), grn(0xffb4ff1e), blk(0xff2a2c30);
-    cable(Panel::M_OSC1, Panel::M_MUT1, red);
-    cable(Panel::M_MUT1, Panel::M_MUT2, red);
-    cable(Panel::M_OSC2, Panel::M_MUT3, blu);
-    cable(Panel::M_MUT3, Panel::M_MUT4, blu);
-    cable(Panel::M_MUT2, Panel::M_MIXER, red);
-    cable(Panel::M_MUT4, Panel::M_MIXER, blu);
-    cable(Panel::M_OSC3, Panel::M_MIXER, wht);
-    cable(Panel::M_RING, Panel::M_MIXER, yel);
-    cable(Panel::M_MIXER, Panel::M_F1, blk);
-    cable(Panel::M_MIXER, Panel::M_F2, blk);
-    cable(Panel::M_F1, Panel::M_AMP, wht);
-    cable(Panel::M_F2, Panel::M_AMP, wht);
-    cable(Panel::M_AMP, Panel::M_PREFX, grn);
-    cable(Panel::M_PREFX, Panel::M_DELAY, blk);
-    cable(Panel::M_DELAY, Panel::M_REVERB, blk);
-    cable(Panel::M_REVERB, Panel::M_POSTFX, blk);
-    cable(Panel::M_ENV1, Panel::M_F1, yel);
-    cable(Panel::M_LFO1 + 1, Panel::M_OSC3, blu);
+    }
     drawSurface(g, Rectangle<float>(0, 0, (float)W, (float)H), density);
+}
+
+void Panel::paintModScreen(juce::Graphics &g)
+{
+    using namespace juce;
+    g.setFont(font(Face::mono, 16.0f));
+    for (const auto &m : MSP) {
+        auto r = msRect(m).reduced(4.0f, 4.0f);
+        bool on = module == m.module;
+        if (on) {
+            g.setColour(col::oled.withAlpha(0.25f));
+            g.fillRoundedRectangle(r.expanded(3.0f), 6.0f);
+            g.setColour(col::oled);
+            g.fillRoundedRectangle(r, 4.0f);
+            g.setColour(col::oledBg);
+        } else {
+            g.setColour(col::oled.withAlpha(0.35f));
+            g.drawRoundedRectangle(r, 4.0f, 1.0f);
+            g.setColour(col::oled.withAlpha(0.85f));
+        }
+        g.drawText(m.text, r, Justification::centred);
+    }
 }
 
 void Panel::paintMainDisplay(juce::Graphics &g)
@@ -1680,6 +1657,8 @@ void Panel::paint(juce::Graphics &g)
             break;
         }
         case Ctl::BUTTON: {
+            if (R_SCR.contains(c.r.getCentre()))
+                break;                                   /* (the screen's entries: drawn below) */
             bool down = pressed && active >= 0 && &ctls[(size_t)active] == &c;
             bool on = c.on ? c.on() : false;
             drawButton(g, c.r, c.label, on, down, c.lit, c.textSize, c.lit != Lit::orange);
@@ -1689,6 +1668,7 @@ void Panel::paint(juce::Graphics &g)
         }
     }
     paintDisplay(g);
+    paintModScreen(g);
     paintMainDisplay(g);
     /* the displays' glass: a faint reflection of the light */
     for (auto rr : {R_DISP.expanded(4.0f), R_SMALL.expanded(4.0f)}) {
