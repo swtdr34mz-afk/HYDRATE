@@ -126,7 +126,8 @@ private:
     juce::String flashText;
     juce::uint32 flashUntil = 0;
     float specLev[19] = {}, specPeak[19] = {};
-    float waterLevel = 0.0f;                             /* (the water in the case: rises with the output) */
+    float waterLevel = 0.0f, bubbleT = 0.0f;
+    double lastWaterT = 0.0;                             /* (the water in the case: rises with the output) */
     void paintWater(juce::Graphics &);          /* (the spectrum analyzer: its bars and falling peaks) */
     void flash(const juce::String &t);
 };

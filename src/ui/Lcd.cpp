@@ -147,10 +147,10 @@ void text(juce::Graphics &g, const juce::String &s, juce::Rectangle<float> box, 
 juce::Colour heatColour(float v)
 {
     v = juce::jlimit(0.0f, 1.0f, v);
-    /* aqua, white-hot, then the bright pink of a 90s screen */
-    if (v < 0.55f) return juce::Colour(0xff36d8ff).interpolatedWith(lit, v / 0.55f);
+    /* aqua (the look's own colour), white-hot, then the bright pink of a 90s screen */
+    if (v < 0.55f) return glow.interpolatedWith(lit, v / 0.55f);
     if (v < 0.8f) return lit.interpolatedWith(juce::Colours::white, (v - 0.55f) / 0.25f);
-    return juce::Colours::white.interpolatedWith(juce::Colour(0xffff4fd8), juce::jmin(1.0f, (v - 0.8f) / 0.15f));
+    return juce::Colours::white.interpolatedWith(skin == Skin::metal ? juce::Colour(0xffff5a3c) : juce::Colour(0xffff4fd8), juce::jmin(1.0f, (v - 0.8f) / 0.15f));
 }
 
 void spectrum(juce::Graphics &g, juce::Rectangle<float> r, const float *levels, const float *peaks, int bands)
