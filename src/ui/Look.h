@@ -13,10 +13,17 @@ namespace hyui
 {
 namespace col
 {
-const juce::Colour panel{0xff0a5670}, well{0xff031a24}, wellEdge{0xff2a90b0}, title{0xff7ff6ff}, legend{0xffffffff},
+/* (set by setSkin) */
+inline juce::Colour panel{0xff0a5670}, well{0xff031a24}, wellEdge{0xff2a90b0}, title{0xff7ff6ff}, legend{0xffffffff},
     dim{0xffc6eef8}, orangeLit{0xff6ff4ff}, orangeDim{0xff3aa8c0}, whiteLit{0xffffffff}, blueLit{0xff9ff0ff},
-    oledBg{0xff010c14}, oled{0xffaafcff}, oledDim{0xff4fb6cc}, line{0xffe0faff};
+    oledBg{0xff010c14}, oled{0xffaafcff}, oledDim{0xff4fb6cc}, line{0xffe0faff}, ringOff{0xff062330}, ledOff{0xff052130};
 }
+/* three looks: LIQUID (translucent aqua case, water inside), METAL (dark brushed steel, white print, white OLED),
+ * Y2K (purple and chrome, neon pink). setSkin sets the colours and forgets the pictures made in the old look. */
+enum class Skin { liquid, metal, y2k };
+inline Skin skin = Skin::liquid;
+void setSkin(Skin);
+juce::String skinName(Skin);
 
 enum class Face { label, bold, heavy, mono };
 

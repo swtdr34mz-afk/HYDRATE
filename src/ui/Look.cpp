@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "Look.h"
+#include "Lcd.h"
 #include "BinaryData.h"
 #include <map>
 #include <vector>
@@ -35,6 +36,33 @@ UiResources::~UiResources()
     juce::Typeface::clearTypefaceCache();
     juce::ImageCache::releaseUnusedImages();
 }
+void setSkin(Skin k)
+{
+    using juce::Colour;
+    skin = k;
+    if (store != nullptr) store->knob.clear();
+    switch (k) {
+    case Skin::liquid:
+        col::panel = Colour(0xff0a5670); col::well = Colour(0xff031a24); col::wellEdge = Colour(0xff2a90b0); col::title = Colour(0xff7ff6ff);
+        col::legend = Colour(0xffffffff); col::dim = Colour(0xffc6eef8); col::orangeLit = Colour(0xff6ff4ff); col::orangeDim = Colour(0xff3aa8c0);
+        col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xff9ff0ff); col::ringOff = Colour(0xff062330); col::ledOff = Colour(0xff052130);
+        lcd::bg = Colour(0xff010b13); lcd::lit = Colour(0xffb4fcff); lcd::glow = Colour(0xff28d8ff); lcd::dimLit = Colour(0xff52bcd4);
+        break;
+    case Skin::metal:
+        col::panel = Colour(0xff26292d); col::well = Colour(0xff0d0e10); col::wellEdge = Colour(0xff9aa2aa); col::title = Colour(0xffffffff);
+        col::legend = Colour(0xffffffff); col::dim = Colour(0xffc9ced3); col::orangeLit = Colour(0xffffffff); col::orangeDim = Colour(0xff8a9096);
+        col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xffdfe8f2); col::ringOff = Colour(0xff1c1e21); col::ledOff = Colour(0xff17181a);
+        lcd::bg = Colour(0xff020304); lcd::lit = Colour(0xfff0f6ff); lcd::glow = Colour(0xff9cc4ff); lcd::dimLit = Colour(0xff8794a2);
+        break;
+    case Skin::y2k:
+        col::panel = Colour(0xff4a1a8a); col::well = Colour(0xff14042a); col::wellEdge = Colour(0xffe0d8f0); col::title = Colour(0xffff8ef0);
+        col::legend = Colour(0xffffffff); col::dim = Colour(0xffead8ff); col::orangeLit = Colour(0xffff7ae6); col::orangeDim = Colour(0xffb04aa8);
+        col::whiteLit = Colour(0xffffffff); col::blueLit = Colour(0xffffa8f2); col::ringOff = Colour(0xff26083e); col::ledOff = Colour(0xff220636);
+        lcd::bg = Colour(0xff0d0216); lcd::lit = Colour(0xffffa0f2); lcd::glow = Colour(0xffff2fd0); lcd::dimLit = Colour(0xffb860c8);
+        break;
+    }
+}
+juce::String skinName(Skin k) { return k == Skin::metal ? "METAL" : k == Skin::y2k ? "Y2K" : "LIQUID"; }
 juce::Font font(Face f, float height) { return juce::Font(juce::FontOptions(get().t[(int)f]).withHeight(height)); }
 
 Look::Look()
@@ -145,8 +173,14 @@ static juce::Image brushed(int n, int seed, int longRad, int shortRad, float amp
 }
 static const juce::Image &grain(float density)
 {
-    /* the moulded plastic's fine texture: a spark-eroded stipple, one texel a screen pixel */
+    /* the moulded plastic's fine texture: a spark-eroded stipple, one texel a screen pixel (METAL: brushed) */
     int key = juce::jlimit(1, 8, (int)std::lround(density * 2.0f));
+    if (skin == Skin::metal) {
+        auto &b = get().grain[100 + key];
+        if (b.isNull())
+            b = brushed(512, 1234 + key, juce::jmax(20, (int)(60 * density)), juce::jmax(3, (int)(8 * density)), 0.07f, 0.035f);
+        return b;
+    }
     auto &img = get().grain[key];
     if (img.isNull()) {
         const int n = 256;
@@ -204,6 +238,19 @@ static const juce::Image &rubber()
 void drawPanel(juce::Graphics &g, juce::Rectangle<float> r, float)
 {
     using namespace juce;
+    if (skin == Skin::metal) {           /* dark graphite steel, lighter where the light falls */
+        g.setGradientFill(ColourGradient(Colour(0xff4a4f55), r.getX(), r.getY(), Colour(0xff15171a), r.getRight(), r.getBottom(), false));
+        g.fillRect(r);
+        return;
+    }
+    if (skin == Skin::y2k) {             /* violet plastic, hot in the top left */
+        ColourGradient v(Colour(0xffb062ff), r.getX() + r.getWidth() * 0.1f, r.getY(), Colour(0xff10021e), r.getRight(), r.getBottom(), false);
+        v.addColour(0.35, Colour(0xff6a22c8));
+        v.addColour(0.7, Colour(0xff2c0a5c));
+        g.setGradientFill(v);
+        g.fillRect(r);
+        return;
+    }
     /* translucent aqua plastic, as a late-90s computer's case: deep sea blue, lighter where the light comes in */
     ColourGradient sea(Colour(0xff2fd0ea), r.getX() + r.getWidth() * 0.1f, r.getY(), Colour(0xff241452), r.getRight(), r.getBottom(), false);
     sea.addColour(0.35, Colour(0xff0f7ea6));
@@ -257,6 +304,32 @@ void drawMetal(juce::Graphics &g, juce::Rectangle<float> r, float density)
             for (float x = r.getX(); x < r.getRight(); x += tile)
                 g.drawImage(gr, Rectangle<float>(x, y, tile, tile), RectanglePlacement::stretchToFit);
         g.setOpacity(1.0f);
+    }
+    if (skin == Skin::metal) {
+        /* (the brushing, strong for contrast) */
+        const Image &gb = grain(density);
+        float tb = (float)gb.getWidth() / juce::jmax(0.5f, density);
+        Graphics::ScopedSaveState s2(g);
+        g.reduceClipRegion(r.toNearestInt());
+        g.setOpacity(0.9f);
+        for (float y = r.getY(); y < r.getBottom(); y += tb)
+            for (float x = r.getX(); x < r.getRight(); x += tb)
+                g.drawImage(gb, Rectangle<float>(x, y, tb, tb), RectanglePlacement::stretchToFit);
+        return;
+    }
+    if (skin == Skin::y2k) {
+        /* chrome swooshes across the violet */
+        for (int k = 0; k < 3; k++) {
+            Path sw;
+            float y0 = r.getY() + r.getHeight() * (0.18f + 0.3f * (float)k), dy = 90.0f + 40.0f * (float)k;
+            sw.startNewSubPath(r.getX() - 20, y0 + dy);
+            sw.cubicTo(r.getX() + r.getWidth() * 0.3f, y0 - dy, r.getX() + r.getWidth() * 0.6f, y0 + dy * 1.4f, r.getRight() + 20, y0 - dy * 0.4f);
+            ColourGradient ch(Colours::white.withAlpha(0.35f), 0, y0 - dy, Colour(0xffff6ae0).withAlpha(0.18f), 0, y0 + dy, false);
+            g.setGradientFill(ch);
+            g.strokePath(sw, PathStrokeType(10.0f - 2.5f * (float)k, PathStrokeType::curved, PathStrokeType::rounded));
+            g.setColour(Colours::white.withAlpha(0.5f));
+            g.strokePath(sw, PathStrokeType(1.2f), AffineTransform::translation(0, -3.0f + (float)k));
+        }
     }
     /* the case's ribs, seen through the plastic */
     for (float x = r.getX() + 3.0f; x < r.getRight(); x += 6.0f) {
@@ -376,13 +449,37 @@ void drawSurface(juce::Graphics &g, juce::Rectangle<float> r, float)
     g.drawLine(r.getX(), r.getBottom() - 0.5f, r.getRight(), r.getBottom() - 0.5f, 1.5f);
     g.drawLine(r.getRight() - 0.5f, r.getY(), r.getRight() - 0.5f, r.getBottom(), 1.5f);
 }
+static void drawWellMetal(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &title)
+{
+    using namespace juce;
+    /* a black inlay pressed into the steel, a fine light line around it, the title in white */
+    g.setColour(Colours::black.withAlpha(0.5f));
+    g.fillRoundedRectangle(r.translated(1.5f, 2.5f), 4.0f);
+    g.setGradientFill(ColourGradient(Colour(0xff1a1c1f), r.getX(), r.getY(), Colour(0xff08090a), r.getX(), r.getBottom(), false));
+    g.fillRoundedRectangle(r, 4.0f);
+    g.setColour(Colour(0xffb8c0c8));
+    g.drawRoundedRectangle(r.reduced(0.5f), 4.0f, 1.2f);
+    g.setColour(Colours::black.withAlpha(0.7f));
+    g.drawRoundedRectangle(r.reduced(2.0f), 3.0f, 1.0f);
+    if (title.isNotEmpty()) {
+        auto band = r.withHeight(30.0f).reduced(16.0f, 5.0f);
+        g.setFont(font(Face::heavy, 17.0f).withExtraKerningFactor(0.14f));
+        g.setColour(Colours::white);
+        g.drawText(title, band, Justification::centredLeft, false);
+        int tw = GlyphArrangement::getStringWidthInt(g.getCurrentFont(), title);
+        g.setColour(Colour(0xffb8c0c8));
+        g.fillRect(Rectangle<float>(band.getX() + (float)tw + 10.0f, band.getCentreY(), r.getRight() - band.getX() - (float)tw - 30.0f, 1.2f));
+    }
+}
 void drawWell(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &title)
 {
     using namespace juce;
+    if (skin == Skin::metal) { drawWellMetal(g, r, title); return; }
+    const bool y2k = skin == Skin::y2k;
     /* a pool of deeper water poured into the plastic: soft corners, its top edge a slow wave, a glassy rim */
     Path p;
     {
-        float rad = 24.0f, amp = 5.0f;
+        float rad = y2k ? 36.0f : 24.0f, amp = y2k ? 9.0f : 5.0f;
         float ph = r.getX() * 0.031f + r.getY() * 0.017f;
         p.startNewSubPath(r.getX(), r.getY() + rad);
         p.quadraticTo(r.getX(), r.getY(), r.getX() + rad, r.getY());
@@ -399,24 +496,25 @@ void drawWell(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &t
     /* its shadow in the plastic */
     g.setColour(Colour(0xff001018).withAlpha(0.55f));
     g.fillPath(p, AffineTransform::translation(2.0f, 4.0f));
-    ColourGradient deep(Colour(0xb0127aa8), r.getX(), r.getY(), Colour(0xe0140e48), r.getX(), r.getBottom(), false);
+    ColourGradient deep(y2k ? Colour(0xe8381070) : Colour(0xb0127aa8), r.getX(), r.getY(), y2k ? Colour(0xf60c0218) : Colour(0xe0140e48), r.getX(), r.getBottom(), false);
     g.setGradientFill(deep);
     g.fillPath(p);
     {
         Graphics::ScopedSaveState s(g);
         g.reduceClipRegion(p);
         /* light falling into it from the top, the caustics on its floor */
-        g.setGradientFill(ColourGradient(Colour(0x5530d8ff), r.getX(), r.getY(), Colour(0x0030d8ff), r.getX(), r.getY() + 120.0f, false));
+        Colour lightIn = y2k ? Colour(0xffff6ae0) : Colour(0xff30d8ff);
+        g.setGradientFill(ColourGradient(lightIn.withAlpha(y2k ? 0.2f : 0.33f), r.getX(), r.getY(), lightIn.withAlpha(0.0f), r.getX(), r.getY() + 120.0f, false));
         g.fillRect(r);
-        g.setOpacity(0.5f);
+        g.setOpacity(y2k ? 0.12f : 0.5f);
         const Image &ca = caustics();
         for (float y = r.getY() - 53.0f; y < r.getBottom(); y += 300.0f)
             for (float x = r.getX() - 17.0f; x < r.getRight(); x += 300.0f)
                 g.drawImage(ca, Rectangle<float>(x, y, 300.0f, 300.0f), RectanglePlacement::stretchToFit);
         g.setOpacity(1.0f);
         /* the glass edge glowing from inside */
-        g.setColour(Colour(0x6650e8ff));
-        g.strokePath(p, PathStrokeType(6.0f));
+        g.setColour(y2k ? Colour(0x88ff4fd8) : Colour(0x6650e8ff));
+        g.strokePath(p, PathStrokeType(y2k ? 9.0f : 6.0f));
     }
     /* the rim: a bright wet highlight on top, darker below */
     g.setGradientFill(ColourGradient(Colour(0xfff0ffff), r.getX(), r.getY(), Colour(0xff0a5068), r.getX(), r.getBottom(), false));
@@ -428,7 +526,7 @@ void drawWell(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &t
         g.setFont(font(Face::heavy, 18.0f).withExtraKerningFactor(0.10f));
         float sh = -0.22f;
         g.addTransform(AffineTransform::shear(sh, 0.0f).translated(-sh * band.getCentreY(), 0.0f));
-        g.setColour(Colour(0xff28d8ff).withAlpha(0.5f));
+        g.setColour((y2k ? Colour(0xffff2fd0) : Colour(0xff28d8ff)).withAlpha(0.5f));
         for (int k = 0; k < 8; k++)
             g.drawText(title, band.translated(std::cos((float)k * 0.785f) * 1.8f, std::sin((float)k * 0.785f) * 1.8f), Justification::centredLeft, false);
         g.setColour(Colours::black.withAlpha(0.5f));
@@ -456,7 +554,8 @@ static void paintKnob(juce::Graphics &g, juce::Rectangle<float> r)
         g.fillEllipse(r.translated(R * 0.07f, R * 0.12f).expanded(e));
     }
     /* the skirt */
-    g.setGradientFill(ColourGradient(Colour(0xff2b6f86), c.x - R * 0.6f, c.y - R * 0.6f, Colour(0xff021018), c.x + R * 0.7f, c.y + R * 0.8f, false));
+    Colour sk = skin == Skin::metal ? Colour(0xff3a3c40) : skin == Skin::y2k ? Colour(0xff7a3ab0) : Colour(0xff2b6f86);
+    g.setGradientFill(ColourGradient(sk, c.x - R * 0.6f, c.y - R * 0.6f, Colour(0xff040306), c.x + R * 0.7f, c.y + R * 0.8f, false));
     g.fillEllipse(r);
     for (int i = 0; i < 60; i++) {
         float a = (float)i / 60.0f * MathConstants<float>::twoPi;
@@ -480,18 +579,20 @@ static void paintKnob(juce::Graphics &g, juce::Rectangle<float> r)
         float refl = 0.5f + 0.5f * std::cos(2.0f * (am - 0.7f));
         refl = refl * refl;
         float side = 0.5f + 0.5f * std::cos(am + 2.3f);          /* (the lit half a little brighter) */
-        float v = 0.55f + 0.35f * refl + 0.08f * side;
+        float v = skin == Skin::metal ? 0.50f + 0.40f * refl + 0.08f * side : 0.55f + 0.35f * refl + 0.08f * side;
         Path w;
         w.addPieSegment(cap, a0, a1, 0.0f);
         g.setColour(Colour::fromFloatRGBA(v * 0.86f, v * 0.97f, v, 1.0f));
         g.fillPath(w);
     }
-    /* liquid chrome: the room mirrored in it - bright sky on top, the dark horizon, blue water below */
-    {
-        ColourGradient env(Colour(0xddf4fdff), cap.getX(), cap.getY(), Colour(0xcc9fe4f5), cap.getX(), cap.getBottom(), false);
-        env.addColour(0.40, Colour(0xbb9cc8d8));
-        env.addColour(0.50, Colour(0xee0b2a38));
-        env.addColour(0.58, Colour(0xcc1d6a86));
+    /* liquid chrome: the room mirrored in it - bright sky on top, the dark horizon, blue water below (METAL: plain
+     * spun aluminium; Y2K: the room is violet) */
+    if (skin != Skin::metal) {
+        const bool v = skin == Skin::y2k;
+        ColourGradient env(Colour(0xddf4fdff), cap.getX(), cap.getY(), v ? Colour(0xccf0a8f0) : Colour(0xcc9fe4f5), cap.getX(), cap.getBottom(), false);
+        env.addColour(0.40, v ? Colour(0xbbc8a8e0) : Colour(0xbb9cc8d8));
+        env.addColour(0.50, v ? Colour(0xee240838) : Colour(0xee0b2a38));
+        env.addColour(0.58, v ? Colour(0xcc7a2aa8) : Colour(0xcc1d6a86));
         g.setGradientFill(env);
         g.fillEllipse(cap);
         g.setColour(Colours::white.withAlpha(0.85f));
@@ -589,7 +690,7 @@ void drawLedRing(juce::Graphics &g, juce::Point<float> c, float radius, float po
             g.fillEllipse(p.x - 6, p.y - 6, 12, 12);
             g.setColour(col::whiteLit);
         } else
-            g.setColour(Colour(0xff062330));
+            g.setColour(col::ringOff);
         g.fillPath(seg);
         g.setColour(Colours::black.withAlpha(0.6f));
         g.strokePath(seg, PathStrokeType(0.6f));
@@ -609,13 +710,38 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, const juce::String 
     }
     /* a drop of gel: smoky translucent when off, bright aqua when on; a glossy highlight on its top half, the
      * light it gathers glowing at its bottom */
+    if (skin == Skin::metal) {
+        /* black rubber in a steel bezel; on, its legend lights white */
+        g.setGradientFill(ColourGradient(Colour(0xff6a6e73), b.getX(), b.getY(), Colour(0xff050506), b.getRight(), b.getBottom(), false));
+        g.fillRoundedRectangle(b, 4.0f);
+        auto fc = b.reduced(1.8f);
+        g.setGradientFill(ColourGradient(Colour(0xff2c2d30), fc.getX(), fc.getY(), Colour(0xff121315), fc.getX(), fc.getBottom(), false));
+        g.fillRoundedRectangle(fc, 3.0f);
+        if (on) {
+            g.setColour(Colours::white.withAlpha(text.isEmpty() ? 0.55f : 0.10f));
+            g.fillRoundedRectangle(fc.reduced(1.0f), 2.5f);
+        }
+        if (text.isNotEmpty()) {
+            g.setFont(font(Face::heavy, printSize(textSize)));
+            if (on) {
+                g.setColour(Colours::white.withAlpha(0.25f));
+                g.drawFittedText(text, fc.translated(0.8f, 0).toNearestInt(), Justification::centred, 2, 0.8f);
+                g.drawFittedText(text, fc.translated(-0.8f, 0).toNearestInt(), Justification::centred, 2, 0.8f);
+            }
+            g.setColour(on ? Colours::white : (dimLegend ? Colour(0xffa9afb5) : Colour(0xffd8dde1)));
+            g.drawFittedText(text, fc.toNearestInt(), Justification::centred, 2, 0.8f);
+        }
+        return;
+    }
+    const bool y2k = skin == Skin::y2k;
     float rad = juce::jmin(b.getHeight() * 0.5f, 11.0f);
-    Colour top = on ? Colour(0xff4fe4ff) : Colour(0xff2f5d6e), bot = on ? Colour(0xff0570a0) : Colour(0xff0a1f29);
+    Colour top = on ? (y2k ? Colour(0xffff7ae6) : Colour(0xff4fe4ff)) : (y2k ? Colour(0xfff4f2fa) : Colour(0xff2f5d6e)),
+           bot = on ? (y2k ? Colour(0xffa0108a) : Colour(0xff0570a0)) : (y2k ? Colour(0xff8a84a0) : Colour(0xff0a1f29));
     g.setColour(Colour(0xff00141c).withAlpha(0.8f));
     g.fillRoundedRectangle(b.expanded(1.2f), rad + 1.2f);
     g.setGradientFill(ColourGradient(top, b.getX(), b.getY(), bot, b.getX(), b.getBottom(), false));
     g.fillRoundedRectangle(b, rad);
-    g.setGradientFill(ColourGradient((on ? Colour(0xffb8f6ff) : Colour(0xff3fb8d8)).withAlpha(on ? 0.9f : 0.45f), b.getCentreX(), b.getBottom(),
+    g.setGradientFill(ColourGradient((on ? (y2k ? Colour(0xffffd0f6) : Colour(0xffb8f6ff)) : (y2k ? Colour(0xffffffff) : Colour(0xff3fb8d8))).withAlpha(on ? 0.9f : 0.45f), b.getCentreX(), b.getBottom(),
                                      Colours::transparentWhite, b.getCentreX(), b.getCentreY(), false));
     g.fillRoundedRectangle(b.reduced(1.5f), rad - 1.0f);
     auto gloss = b.reduced(3.0f, 2.0f).withHeight(b.getHeight() * 0.42f);
@@ -625,14 +751,14 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, const juce::String 
     auto face = b.reduced(2.2f);
     Colour lit = kind == Lit::orange ? col::orangeLit : kind == Lit::blue ? col::blueLit : col::whiteLit;
     if (on && text.isEmpty()) {
-        g.setColour(Colour(0xff4fe4ff).withAlpha(0.3f));
+        g.setColour((y2k ? Colour(0xffff4fd8) : Colour(0xff4fe4ff)).withAlpha(0.3f));
         g.fillRoundedRectangle(b.expanded(3.0f), rad + 3.0f);
     }
     if (text.isNotEmpty()) {
         g.setFont(font(Face::heavy, printSize(textSize)));
-        g.setColour(Colour(0xff001822).withAlpha(on ? 0.55f : 0.8f));
+        g.setColour((y2k && !on ? Colours::white : Colour(0xff001822)).withAlpha(on ? 0.55f : 0.8f));
         g.drawFittedText(text, face.translated(0.0f, 1.0f).toNearestInt(), Justification::centred, 2, 0.8f);
-        g.setColour(on ? Colours::white : (dimLegend ? Colour(0xffcdeff7) : Colours::white));
+        g.setColour(on ? Colours::white : y2k ? Colour(0xff3a0c5a) : (dimLegend ? Colour(0xffcdeff7) : Colours::white));
         g.drawFittedText(text, face.toNearestInt(), Justification::centred, 2, 0.8f);
     }
     juce::ignoreUnused(lit);
@@ -641,7 +767,7 @@ void drawLed(juce::Graphics &g, juce::Point<float> c, float r, float level, juce
 {
     using namespace juce;
     level = jlimit(0.0f, 1.0f, level);
-    g.setColour(Colour(0xff052130));
+    g.setColour(col::ledOff);
     g.fillEllipse(c.x - r, c.y - r, 2 * r, 2 * r);
     if (level > 0.01f) {
         g.setColour(colour.withAlpha(0.3f * level));

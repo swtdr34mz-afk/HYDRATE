@@ -9,7 +9,7 @@ namespace hyui
 {
 namespace lcd
 {
-const juce::Colour bg{0xff010b13}, lit{0xffb4fcff}, glow{0xff28d8ff}, dimLit{0xff52bcd4};
+inline juce::Colour bg{0xff010b13}, lit{0xffb4fcff}, glow{0xff28d8ff}, dimLit{0xff52bcd4};   /* (set by setSkin) */
 /* the glass: bezel, black ground, the backlight's faint falloff */
 void glass(juce::Graphics &, juce::Rectangle<float> r, float corner = 6.0f);
 /* text in dots: dot = the dot pitch (a character is 6 x 8 dots with its gaps). The row of character cells fills the

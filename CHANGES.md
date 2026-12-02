@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Skins: a SKIN button next to the ? switches the look - LIQUID (the aqua case), METAL (dark brushed steel, white print, white display) and Y2K (violet and chrome, neon pink). Your choice is kept for every DURST.
+- The bubbles in the water rise smoothly now (they jumped about with the water level).
 
 ## 2.1.1
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)

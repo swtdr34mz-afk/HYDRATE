@@ -571,6 +571,16 @@ void Panel::build()
     button({1106, SY1, SBW, SBH}, "HOST SYNC", [=] { setAp(hostSync, hostSync->getValue() > 0.5f ? 0.0f : 1.0f); },
            [hostSync] { return hostSync->getValue() > 0.5f; }, Lit::blue, 11.0f).hp = hostSync;
     button({1106, SY2, SBW, SBH}, "PANIC", [P] { P->panicNow(); }, [] { return false; }, Lit::orange, 11.5f);
+    /* the look: LIQUID - METAL - Y2K, for every instance */
+    button({228, 150, 76, 28}, "SKIN", [this] {
+        int k = ((int)skin + 1) % 3;
+        setSkin((Skin)k);
+        winsize::rememberSkin("HYDRATE", k);
+        background = juce::Image();
+        zoomCache = juce::Image();
+        if (auto *ed = getParentComponent()) ed->repaint();
+        repaint();
+    }, [] { return false; }, Lit::white, 11.5f);
     {
         auto *ls = apv("low_split");
         button({1208, SY1, 100, SBH}, "LOW SPLIT", [=] {
@@ -803,7 +813,7 @@ void Panel::timerCallback()
         s += proc.lfoNow[l].load() * 0.3;
     if (proc.patchName().length() > 17)                          /* (a long name scrolls) */
         s += (double)(juce::Time::getMillisecondCounter() / 260u);
-    if (proc.voicesNow.load() > 0 || waterLevel > 0.01f)          /* (the water moves while it plays) */
+    if (skin != Skin::metal && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
         s += juce::Time::getMillisecondCounterHiRes();
     if (s != sig) {
         sig = s;
@@ -1354,7 +1364,10 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         drop.closeSubPath();
         g.setColour(Colours::black.withAlpha(0.35f));
         g.fillPath(drop, AffineTransform::translation(1.5f, 2.5f));
-        g.setGradientFill(ColourGradient(Colour(0xffc8fbff), x + 12, y + 30, Colour(0xff0a6f9a), x + 50, y + 80, false));
+        const bool metal = skin == Skin::metal, y2k = skin == Skin::y2k;
+        const Colour glowC = y2k ? Colour(0xffff2fd0) : Colour(0xff28d8ff);
+        g.setGradientFill(ColourGradient(metal ? Colour(0xfff4f6f8) : y2k ? Colour(0xffffd0f6) : Colour(0xffc8fbff), x + 12, y + 30,
+                                         metal ? Colour(0xff6a7078) : y2k ? Colour(0xff8a1ab0) : Colour(0xff0a6f9a), x + 50, y + 80, false));
         g.fillPath(drop);
         g.setColour(Colours::white.withAlpha(0.55f));                 /* the drop's glint */
         g.fillEllipse(x + 14, y + 44, 9, 15);
@@ -1363,7 +1376,8 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         /* the name in liquid chrome, leaning forward, dripping */
         {
             Graphics::ScopedSaveState ss(g);
-            g.addTransform(AffineTransform::shear(-0.2f, 0.0f).translated(0.2f * 60.0f, 0.0f));
+            if (!metal)
+                g.addTransform(AffineTransform::shear(-0.2f, 0.0f).translated(0.2f * 60.0f, 0.0f));
             g.setFont(font(Face::heavy, 44.0f).withExtraKerningFactor(0.08f));
             GlyphArrangement ga;
             ga.addLineOfText(g.getCurrentFont(), "DURST", 97.0f, 76.0f);
@@ -1371,7 +1385,7 @@ void Panel::paintBackground(juce::Graphics &g, float density)
             ga.createPath(letters);
             /* the drips: drops running down from the letters' feet */
             const float dl[] = {13.0f, 0.0f, 20.0f, 8.0f, 15.0f};
-            for (int k = 0; k < ga.getNumGlyphs() && k < 5; k++) {
+            for (int k = 0; !metal && k < ga.getNumGlyphs() && k < 5; k++) {
                 if (dl[k] <= 0.0f) continue;
                 auto gb = ga.getGlyph(k).getBounds();
                 juce::ignoreUnused(gb);
@@ -1381,7 +1395,13 @@ void Panel::paintBackground(juce::Graphics &g, float density)
                 letters.addRoundedRectangle(x0 - w * 0.5f, by, w, len, w * 0.5f);
                 letters.addEllipse(x0 - w * 0.8f, by + len - w * 0.4f, w * 1.6f, w * 1.9f);
             }
-            g.setColour(Colour(0xff28d8ff).withAlpha(0.35f));
+            if (metal) {                                 /* METAL: plain white print */
+                g.setColour(Colours::black.withAlpha(0.6f));
+                g.fillPath(letters, AffineTransform::translation(1.5f, 2.0f));
+                g.setColour(Colours::white);
+                g.fillPath(letters);
+            } else {
+            g.setColour(glowC.withAlpha(0.35f));
             g.strokePath(letters, PathStrokeType(7.0f, PathStrokeType::curved, PathStrokeType::rounded));
             g.setColour(Colour(0xff001a24).withAlpha(0.85f));
             g.fillPath(letters, AffineTransform::translation(2.0f, 3.0f));
@@ -1391,11 +1411,12 @@ void Panel::paintBackground(juce::Graphics &g, float density)
             chrome.addColour(0.36, Colour(0xff8fb2c0));
             chrome.addColour(0.40, Colour(0xff02121a));
             chrome.addColour(0.50, Colour(0xff1e6f8e));
-            chrome.addColour(0.62, Colour(0xff9ff0ff));
+            chrome.addColour(0.62, y2k ? Colour(0xffffa8f2) : Colour(0xff9ff0ff));
             g.setGradientFill(chrome);
             g.fillPath(letters);
             g.setColour(Colours::white.withAlpha(0.8f));
             g.strokePath(letters, PathStrokeType(0.8f));
+            }
         }
         g.setFont(font(Face::heavy, 13.5f).withExtraKerningFactor(0.2f));
         g.setColour(Colour(0xff001a24).withAlpha(0.6f));
@@ -1565,8 +1586,16 @@ void Panel::paintWater(juce::Graphics &g)
     float pk = 0.0f;
     for (int i = 0; i < 512; i += 4) pk = jmax(pk, std::fabs(proc.scopeCopy(i)));
     waterLevel += (jlimit(0.0f, 1.0f, pk * 1.6f) - waterLevel) * (pk * 1.6f > waterLevel ? 0.25f : 0.04f);
+    if (skin == Skin::metal)
+        return;
+    const bool y2k = skin == Skin::y2k;
     double t = juce::Time::getMillisecondCounterHiRes() * 0.001;
     float calm = proc.voicesNow.load() > 0 || waterLevel > 0.01f ? 1.0f : 0.25f;
+    /* the bubbles' own clock: it runs while the water moves, by the time that really passed (no jumps) */
+    float dt = lastWaterT > 0.0 ? (float)jlimit(0.0, 0.1, t - lastWaterT) : 0.0f;
+    lastWaterT = t;
+    if (calm > 0.5f)
+        bubbleT += dt;
     float base = (float)H - 118.0f - waterLevel * 190.0f;
     Path w;
     w.startNewSubPath(0, (float)H);
@@ -1577,7 +1606,7 @@ void Panel::paintWater(juce::Graphics &g)
     }
     w.lineTo((float)W + 8, (float)H);
     w.closeSubPath();
-    g.setGradientFill(ColourGradient(Colour(0x3a40d8ff), 0, base, Colour(0x6a00304a), 0, (float)H, false));
+    g.setGradientFill(ColourGradient(y2k ? Colour(0x40ff4fd8) : Colour(0x3a40d8ff), 0, base, y2k ? Colour(0x7020043a) : Colour(0x6a00304a), 0, (float)H, false));
     g.fillPath(w);
     /* the surface: a bright wet line and the dark just below it */
     Path surf;
@@ -1591,15 +1620,21 @@ void Panel::paintWater(juce::Graphics &g)
     g.setColour(Colour(0xccdffcff));
     g.strokePath(surf, PathStrokeType(1.6f));
     /* bubbles rising from the floor */
+    /* (each rises its own fixed way at its own speed, wobbling; it fades as it reaches the surface and starts again
+     * from the floor - its place depends on its clock alone, never on the moving water level) */
     Random rnd(42);
+    const float travel = 330.0f;
     for (int i = 0; i < 26; i++) {
-        float x = rnd.nextFloat() * (float)W, sp = 30.0f + rnd.nextFloat() * 50.0f, rad = 1.5f + rnd.nextFloat() * 4.5f;
-        float span = (float)H - base;
-        float y = (float)H - std::fmod((float)t * sp * calm + rnd.nextFloat() * span, jmax(10.0f, span));
-        x += 4.0f * std::sin((float)t * 2.0f + (float)i);
-        g.setColour(Colour(0xffdffcff).withAlpha(0.5f));
+        float x = rnd.nextFloat() * (float)W, sp = 26.0f + rnd.nextFloat() * 40.0f, rad = 1.5f + rnd.nextFloat() * 4.5f, ph = rnd.nextFloat();
+        float u = std::fmod(bubbleT * sp / travel + ph, 1.0f);
+        float y = (float)H + 8.0f - u * travel;
+        x += 5.0f * std::sin(bubbleT * (1.3f + 0.4f * (float)(i % 3)) + (float)i);
+        float surf = base + 6.0f;
+        if (y < surf) continue;
+        float a = jlimit(0.0f, 1.0f, (y - surf) / 30.0f) * jlimit(0.0f, 1.0f, u * 8.0f);
+        g.setColour((y2k ? Colour(0xffffd0f6) : Colour(0xffdffcff)).withAlpha(0.5f * a));
         g.drawEllipse(x - rad, y - rad, rad * 2, rad * 2, 0.9f);
-        g.setColour(Colours::white.withAlpha(0.8f));
+        g.setColour(Colours::white.withAlpha(0.8f * a));
         g.fillEllipse(x - rad * 0.5f, y - rad * 0.55f, rad * 0.5f, rad * 0.4f);
     }
 }
@@ -1817,7 +1852,7 @@ struct HydrateEditor::Shade : juce::Component {
     }
 };
 
-HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), proc(p), panel(p)
+HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), proc(p), panel((hyui::setSkin((hyui::Skin)winsize::lastSkin("HYDRATE")), p))
 {
     hyui::printScale = 1.25f;            /* (the desktop panel's small print: larger, readable at the window's usual size) */
     addAndMakeVisible(panel);
