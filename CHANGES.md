@@ -9,6 +9,10 @@ Discord post follow.
 ## Unreleased
 - New skin ACID: the first panel is back - anthracite brushed steel, aluminium knobs, the signal-flow MODULE SELECT - lit in acid green, with the arpeggiator now in the middle and MODULE SELECT as a screen of its own. It is the look DURST starts in; the SKIN button runs LIQUID - METAL - Y2K - ACID.
 
+## 2.1.3
+- Fix: Phone remote times out on some Windows PCs. The QR code could carry the address of Windows' Mobile Hotspot instead of your Wi-Fi. The plugin now picks the Wi-Fi first, and a new Network button in the PHONE panel switches to the next address if your PC has several. (Thanks Mywpmusic for the report!)
+- Fix: Fast swipes on the phone remote no longer make a knob jump back and forth on a busy Wi-Fi.
+
 ## 2.1.2
 - Skins: a SKIN button next to the ? switches the look - LIQUID (the aqua case), METAL (dark brushed steel, white print, white display) and Y2K (violet and chrome, neon pink). Your choice is kept for every DURST.
 - The bubbles in the water rise smoothly now (they jumped about with the water level).
