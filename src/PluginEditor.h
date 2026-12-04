@@ -15,6 +15,7 @@
 #include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
+#include "ClassicPanel.h"
 
 class HydratePanel : public juce::Component, private juce::Timer
 {
@@ -38,6 +39,7 @@ public:
     static juce::Rectangle<float> sectionTab(int i);
     int tabAt(juce::Point<float> p) const;
     std::function<void(int)> onSection;
+    std::function<void()> onSkin;               /* (the SKIN button: the editor shows the right panel) */
     void setZoom(juce::Rectangle<float> r, float relative);   /* (empty: the whole panel) */
     bool moving = false;                                 /* (the zoom animating: the pictures only stretched) */
 
@@ -146,6 +148,9 @@ private:
     HydrateProcessor &proc;
     juce::SharedResourcePointer<hyui::UiResources> resources;
     HydratePanel panel;
+    classic::HydratePanel cpanel;          /* (the ACID skin: HYDRATE's first layout) */
+    void showSkin();
+    juce::Rectangle<float> secArea(int i) const;
     bool sized = false;                                  /* (resized() during the constructor keeps nothing) */
     int zoomed = -1;
     juce::AffineTransform animFrom, animTo;

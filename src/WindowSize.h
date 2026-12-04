@@ -27,11 +27,11 @@ inline void remember(const juce::String &plugin, double s)
     f.getParentDirectory().createDirectory();
     f.replaceWithText(juce::String(s, 4));
 }
-/* the look chosen last (0 liquid, 1 metal, 2 y2k): for every instance */
+/* the look chosen last (0 liquid, 1 metal, 2 y2k, 3 acid): for every instance */
 inline int lastSkin(const juce::String &plugin)
 {
     auto f = file(plugin).getSiblingFile("skin.txt");
-    return f.existsAsFile() ? juce::jlimit(0, 2, f.loadFileAsString().trim().getIntValue()) : 0;
+    return f.existsAsFile() ? juce::jlimit(0, 3, f.loadFileAsString().trim().getIntValue()) : 3;   /* (first start: ACID) */
 }
 inline void rememberSkin(const juce::String &plugin, int k)
 {
