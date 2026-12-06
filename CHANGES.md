@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: a click test (wave, the effects in and out, a type change, delay and reverb, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
 ## 2.1.8
 - Fix: a note-on that simply comes twice (with one note-off) no longer leaves the note hanging. <!-- no-announce -->
