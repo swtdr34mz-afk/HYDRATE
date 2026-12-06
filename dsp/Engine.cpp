@@ -173,6 +173,8 @@ int Engine::quantizeNote(int n) const
 static int8_t qmap[128];
 void Engine::noteOn(int note, float vel)
 {
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
+        keyCount[note]++;
     if (note < 0 || note > 127)
         return;
     if (vel <= 0.0f) {
@@ -211,6 +213,15 @@ void Engine::noteOn(int note, float vel)
 }
 void Engine::noteOff(int note, float vel)
 {
+    /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
+       the key counted twice, the old note-off does not cut the new note */
+    if (note >= 0 && note < 128) {
+        if (keyCount[note] > 1) {
+            keyCount[note]--;
+            return;
+        }
+        keyCount[note] = 0;
+    }
     if (note < 0 || note > 127)
         return;
     sostHeld[note] = false;
@@ -1752,6 +1763,8 @@ void Engine::cc(int n, float x)
 }
 void Engine::allOff()
 {
+    for (auto &k : keyCount)
+        k = 0;
     for (auto &v : V)
         if (v.active && v.gate)
             releaseVoice(v);

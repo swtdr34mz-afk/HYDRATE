@@ -63,6 +63,7 @@ public:
     void polyAftertouch(int note, float v);
     void cc(int n, float v);
     void allOff();
+    int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
     void host(bool playing, double ppq, double bpm, bool sync);
     void tapTrigger(int env);        /* an envelope's TAP TRIGGER */
@@ -246,5 +247,6 @@ private:
     float evalChain(Voice &v, int o, int k, float x, bool main);
     float wave(const Voice &v, int o, float x) const;
     float filter1(Voice &v, F1 &f, float x, float g, float k, float gateAmp);
+    unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
 };
 } // namespace hy
