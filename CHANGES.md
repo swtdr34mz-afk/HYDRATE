@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: a program change while keys are held is checked on every build (no hanging notes). <!-- no-announce -->
 
 ## 2.1.5
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
