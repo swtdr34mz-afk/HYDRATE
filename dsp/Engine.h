@@ -248,5 +248,7 @@ private:
     float wave(const Voice &v, int o, float x) const;
     float filter1(Voice &v, F1 &f, float x, float g, float k, float gateAmp);
     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyClock = 0;
 };
 } // namespace hy
