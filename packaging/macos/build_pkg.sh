@@ -3,7 +3,7 @@
 #   packaging/macos/build_pkg.sh [artefacts dir] [output .pkg]
 # The artefacts dir is the build's (default build/Hydrate_artefacts/Release). The version comes from CMakeLists.txt.
 #
-# Where it installs: "for all users" puts the plugins in /Library/Audio/Plug-Ins/{VST3,Components} and the app in
+# Where it installs: "for all users" puts the plugins in /Library/Audio/Plug-Ins/{VST3/SWTDR34MZ,Components} and the app in
 # /Applications; "only for me" puts them in the same folders in the home folder (~/Library/..., ~/Applications).
 # Files that the Installer puts in place carry no quarantine flag, so no xattr in the Terminal is needed.
 #
@@ -40,6 +40,8 @@ component() {
 # the plugin was called HYDRATE before 2.0.0: that copy goes too, or the host finds the same plugin twice
 old="\$(echo "$name" | sed 's/^DURST/HYDRATE/')"
 [ -n "\$2" ] && [ -d "\$2/\$old" ] && rm -rf "\$2/\$old"
+# (VST3) a copy right in VST3, from before VST3/SWTDR34MZ: the DAW would see it twice
+[ -n "\$2" ] && [ "\$(basename "\$2")" = SWTDR34MZ ] && [ -d "\$(dirname "\$2")/$name" ] && rm -rf "\$(dirname "\$2")/$name"
 exit 0
 EOF
     # a new AU shows up in the hosts without a restart of the Mac
@@ -58,7 +60,7 @@ EOF
 }
 
 mkdir -p "$work/pkgs" "$work/resources"
-component vst3 "$art/VST3/DURST.vst3"      /Library/Audio/Plug-Ins/VST3
+component vst3 "$art/VST3/DURST.vst3"      /Library/Audio/Plug-Ins/VST3/SWTDR34MZ
 component au   "$art/AU/DURST.component"   /Library/Audio/Plug-Ins/Components
 component app  "$art/Standalone/DURST.app" /Applications
 
