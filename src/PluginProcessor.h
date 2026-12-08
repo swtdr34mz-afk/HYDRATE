@@ -69,6 +69,7 @@ public:
     std::atomic<bool> beatNow{false};
     std::atomic<int> arpStep{-1};
     std::atomic<int> voicesNow{0};
+    bool liveWave(int o, float *y128) const { return engine.liveWave(o, y128); }   /* the display's LIVE wave */
     float scopeCopy(int i) const { return scope[(size_t)(i & 511)].load(std::memory_order_relaxed); }
     juce::MidiKeyboardState keyboardState;
     juce::MidiMessageCollector uiMidi;

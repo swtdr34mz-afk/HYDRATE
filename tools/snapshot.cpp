@@ -214,8 +214,14 @@ int main(int argc, char **argv)
         return 0;
     }
     if (argc > 4)
-        if (auto *panel = dynamic_cast<HydratePanel *>(ed->getChildComponent(0)))
-            panel->open((HydratePanel::Module)std::atoi(argv[4]), argc > 5 ? std::atoi(argv[5]) : 0);
+        for (int c = 0; c < ed->getNumChildComponents(); c++) {   /* the panel that shows (ACID: the classic one) */
+            auto *ch = ed->getChildComponent(c);
+            if (!ch->isVisible()) continue;
+            if (auto *panel = dynamic_cast<HydratePanel *>(ch))
+                panel->open((HydratePanel::Module)std::atoi(argv[4]), argc > 5 ? std::atoi(argv[5]) : 0);
+            else if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch))
+                cp->open((classic::HydratePanel::Module)std::atoi(argv[4]), argc > 5 ? std::atoi(argv[5]) : 0);
+        }
     if (auto *z = std::getenv("HYDRATE_ZOOM"))           /* the section zoom: HYDRATE_ZOOM=<section 0..6> */
         if (auto *he = dynamic_cast<HydrateEditor *>(ed.get())) {
             int sec = std::atoi(z);

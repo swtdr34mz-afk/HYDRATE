@@ -242,6 +242,7 @@ static std::vector<ParamDef> build()
     b.bip(P_AMP_LFO2, "amp_lfo2", "Amp LFO 2 Amount", "LFO2amt", 0.0f);
     b.bip(P_AMP_VEL, "amp_velocity", "Amp Velocity", "Velocity", 32.0f);
     b.num(P_AMP_LEVEL, "amp_level", "Amp Level", "Level", 96.0f);
+    b.num(P_AMP_ENV2, "amp_env2", "Amp ENV 2 Amount", "ENV2amt", 128.0f);
     /* PRE-FX, POST-FX */
     for (int f = 0; f < 2; f++) {
         std::string id = f ? "postfx_" : "prefx_", nm = f ? "Post-FX " : "Pre-FX ";

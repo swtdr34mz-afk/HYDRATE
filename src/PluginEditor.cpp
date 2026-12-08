@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "PluginEditor.h"
+#include "ShapePreview.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
 #include "Fx.h"
@@ -279,7 +280,7 @@ std::vector<Panel::Entry> Panel::entries()
         e[4] = param(P_F2_ENV); e[5] = param(P_F2_LFO); e[6] = param(P_F2_VEL); e[7] = param(P_F2_KT);
         break;
     case M_AMP:
-        e[5] = param(P_AMP_LFO2); e[6] = param(P_AMP_VEL); e[7] = param(P_AMP_LEVEL);
+        e[4] = param(P_AMP_ENV2); e[5] = param(P_AMP_LFO2); e[6] = param(P_AMP_VEL); e[7] = param(P_AMP_LEVEL);
         break;
     case M_PREFX: case M_POSTFX: {
         int post = module == M_POSTFX;
@@ -1076,7 +1077,25 @@ void Panel::mouseWheelMove(const juce::MouseEvent &ev, const juce::MouseWheelDet
 }
 
 /* ============================================================================ menus === */
-void Panel::menuFor(const Entry &e, juce::Rectangle<int> screen) { paramMenu(e.param, screen); }
+void Panel::menuFor(const Entry &e, juce::Rectangle<int> screen)
+{
+    for (int post = 0; post < 2; post++)
+        if (e.param == pFx(post, FX_PRESET) && e.setN) {
+            /* an FX preset: the presets of the type chosen now, set as the knob does (with its template) */
+            const int t = (int)proc.value(pFx(post, FX_TYPE)), n = fxPresetCount(t);
+            const int cur = (int)std::lround(proc.value(e.param));
+            juce::PopupMenu m;
+            for (int i = 0; i < n; i++)
+                m.addItem(i + 1, fxPresetName(t, i), true, i == cur);
+            auto setN = e.setN;
+            m.showMenuAsync(menuOptions(screen), [setN, n](int r) {
+                if (r > 0)
+                    setN(n > 1 ? (float)(r - 1) / (float)(n - 1) : 0.0f);
+            });
+            return;
+        }
+    paramMenu(e.param, screen);
+}
 
 void Panel::paramMenu(int p, juce::Rectangle<int> screen)
 {
@@ -1271,7 +1290,7 @@ static std::vector<int> moduleParams(int m)
     case Panel::M_VOICE: range(P_VO_POLY, P_VO_VMOD8 - P_VO_POLY + 1); break;
     case Panel::M_ARP: range(P_AR_ON, P_AR_CLKLOCK - P_AR_ON + 1); break;
     case Panel::M_MACRO: range(P_MC_VAL1, P_MOD1 - P_MC_VAL1); break;
-    case Panel::M_MOD: range(P_MOD1, NPARAM - P_MOD1); break;
+    case Panel::M_MOD: range(P_MOD1, NMOD * MM_N); break;
     default:
         if (m >= Panel::M_ENV1 && m < Panel::M_ENV1 + 5) range(pEnv(m - Panel::M_ENV1, 0), EN_N);
         else if (m >= Panel::M_LFO1 && m < Panel::M_LFO1 + 5) range(pLfo(m - Panel::M_LFO1, 0), LF_N);
@@ -1513,6 +1532,10 @@ void Panel::paintMainDisplay(juce::Graphics &g)
     auto wv = Rectangle<float>(r.getX() + 6, r.getY() + 24, r.getWidth() - 12, 60);
     std::vector<float> ys;
     bool oscView = module >= M_OSC1 && module <= M_OSC3;
+    /* an ENV or LFO page: the shape its settings make */
+    const int envI = module >= M_ENV1 && module < M_ENV1 + 5 ? module - M_ENV1 : -1;
+    const int lfoI = module >= M_LFO1 && module < M_LFO1 + 5 ? module - M_LFO1 : -1;
+    const bool shapeView = envI >= 0 || lfoI >= 0;
     if (oscView) {
         int o = module - M_OSC1;
         const WaveBank &W = WaveBank::get();
@@ -1533,10 +1556,24 @@ void Panel::paintMainDisplay(juce::Graphics &g)
             tB = list[j] >= 0 ? W.table(list[j], 2) : nullptr;
         } else
             tA = W.table(juce::jlimit(0, NWAVE - 1, (int)proc.value(pOsc(o, OS_WAVE))), 2);
+        /* LIVE: while a key holds a note, the wave as that voice plays it (mutants, scan, sync and all) */
+        float lw[128];
+        bool live = proc.liveWave(o, lw);
+        float lpk = 1e-6f;
+        if (live)
+            for (float y : lw) lpk = juce::jmax(lpk, std::fabs(y));
+        live = live && lpk > 1e-4f;   /* a silent oscillator: its still picture */
         for (int i = 0; i <= 128; i++) {
             float x = (float)i / 128.0f;
-            ys.push_back((tA ? readTab(tA, x) * (1 - a) : 0.0f) + (tB ? readTab(tB, x) * a : 0.0f));
+            ys.push_back(live ? lw[i & 127] / lpk : (tA ? readTab(tA, x) * (1 - a) : 0.0f) + (tB ? readTab(tB, x) * a : 0.0f));
         }
+    } else if (shapeView) {
+        auto val = [this](int p) { return proc.value(p); };
+        auto nrm = [this](int p) { const ParamDef &d = pdef(p); return d.hi > d.lo ? (proc.value(p) - d.lo) / (d.hi - d.lo) : 0.0f; };
+        if (envI >= 0)
+            for (float v : shape::envelope(envI, val, nrm)) ys.push_back(v * 2.0f - 1.0f);
+        else
+            ys = shape::lfo(lfoI, val, nrm);
     } else {
         /* the output's spectrum: 19 bands from 50 Hz to 16 kHz (Goertzel over the last 512 samples, Hann window) */
         const int NB = 19;
@@ -1557,7 +1594,7 @@ void Panel::paintMainDisplay(juce::Graphics &g)
         }
         lcd::spectrum(g, wv, specLev, specPeak, NB);
     }
-    if (oscView) {
+    if (oscView || shapeView) {
         lcd::curve(g, wv, 3.0f, [&ys](float x) {
             float f = x * (float)(ys.size() - 1);
             int i = juce::jlimit(0, (int)ys.size() - 1, (int)f);

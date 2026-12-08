@@ -97,6 +97,47 @@ static double balance(Patch p)
 int main()
 {
     Patch p;
+    /* LIVE WAVE: a held note shows its oscillator's cycle, nothing after the key is let go */
+    {
+        patchInit(p);
+        Engine e;
+        e.prepare(48000.0f);
+        e.setVoices(8);
+        e.setPatch(p);
+        float y[128];
+        CHECK(!e.liveWave(0, y), "live wave: nothing before a note");
+        e.noteOn(57, 0.9f);
+        run(e, 9600);
+        bool on = e.liveWave(0, y);
+        float pk = 0.0f;
+        for (float v : y) pk = std::max(pk, std::fabs(v));
+        CHECK(on && pk > 0.05f && std::isfinite(pk), "live wave: a held note shows (peak %.3f)", pk);
+        e.noteOff(57);
+        run(e, 256);
+        CHECK(!e.liveWave(0, y), "live wave: the still picture after the key is let go");
+    }
+    /* AMP ENV 2 Amount: 100% (default) - ENV 2 with sustain 0 fades the held note out; 0% - a gate, it keeps sounding
+       while held and stops after the release */
+    for (float amt : {128.0f, 0.0f}) {
+        patchInit(p);
+        p.v[pEnv(1, EN_SUS)] = 0.0f;
+        p.v[P_AMP_ENV2] = amt;
+        Engine e;
+        e.prepare(48000.0f);
+        e.setVoices(8);
+        e.setPatch(p);
+        e.noteOn(60, 0.9f);
+        run(e, 48000 * 4);
+        Res held = run(e, 4800);
+        e.noteOff(60);
+        run(e, 48000 * 3);
+        Res after = run(e, 4800);
+        if (amt > 0.0f)
+            CHECK(held.rms < 1e-3f, "amp env2 100%%: the held note fades (rms %.5f)", held.rms);
+        else
+            CHECK(held.rms > 1e-2f && after.rms < 1e-4f, "amp env2 0%%: held rms %.5f, after release %.5f", held.rms, after.rms);
+        CHECK(held.finite && after.finite, "amp env2 %.0f: finite", amt);
+    }
     /* every filter 1 type, low and high resonance */
     for (int t = 0; t < NF1TYPE; t++)
         for (float res : {0.0f, 127.0f}) {
