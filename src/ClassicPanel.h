@@ -119,6 +119,14 @@ private:
     void saveDialog();
     void initMenu(juce::Rectangle<int> screen, bool random);
     int ctlAt(juce::Point<float> p) const;
+    /* LAYOUT: the top row's three columns (MAIN SYSTEMS, ARPEGGIATOR, MASTER CONTROL) in the user's order, swapped by
+     * dragging one onto another; kept for every instance (layout.txt). The panel is built and drawn in its first
+     * order, the columns shifted when drawn and the mouse shifted back. */
+    bool layoutMode = false;
+    int dragCol = -1, layoutIdx = -1, skinIdx = -1;
+    float dragDx = 0.0f;
+    void paintAll(juce::Graphics &);
+    void setLayoutMode(bool on);
     juce::String moduleName(Module m) const;
     std::unique_ptr<juce::AlertWindow> saveWin;
     juce::String flashText;
