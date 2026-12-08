@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 2.2.1
 - New: LAYOUT (ACID skin) - press LAYOUT and drag MAIN SYSTEMS, ARPEGGIATOR or MASTER CONTROL onto another to swap them; the order stays for every instance, RESET brings back the first one
 
 ## 2.2.0
