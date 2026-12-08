@@ -8,7 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
-[minor] The knobs now follow a real Hydrasynth, measured with C0PYC4T: envelope times, filter 1 cutoff and LFO rate sweep like on the hardware (patches sound as before, only the knob travel changed)
+## 2.3.0
+ The knobs now follow a real Hydrasynth, measured with C0PYC4T: envelope times, filter 1 cutoff and LFO rate sweep like on the hardware (patches sound as before, only the knob travel changed)
 
 ## 2.2.1
 - New: LAYOUT (ACID skin) - press LAYOUT and drag MAIN SYSTEMS, ARPEGGIATOR or MASTER CONTROL onto another to swap them; the order stays for every instance, RESET brings back the first one
