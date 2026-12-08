@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] New: LIVE WAVE - hold a note and the display shows each oscillator as it really plays right now (mutants, scan and sync included); let go and the still picture comes back.
+
+## 2.2.0
+- New: LIVE WAVE - hold a note and the display shows each oscillator as it really plays right now (mutants, scan and sync included); let go and the still picture comes back.
 - New: envelope and LFO pictures - open an ENV or LFO page and the display draws its shape, updating as you turn (Smooth and Phase included).
 - New: ENV2amt on the AMP page - turn it down and the amp no longer follows ENV 2 but stays open while you hold the key (ENV 2's release still ends the note).
 - Fix: clicking the FX preset in the display lists only the presets of that effect, by name, and loads them like the knob does (it showed 0-6 for every effect). (Thanks hypr!)
