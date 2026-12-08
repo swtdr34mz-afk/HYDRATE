@@ -80,8 +80,15 @@ public:
     int arpStepShown() const { return arpShown; }
     float scopeAt(int i) const { return scope[(scopeW + i) & (SCOPE - 1)]; }
     float oscOut(int o) const { return oscShow[o]; }
+    /* LIVE WAVE: one cycle of oscillator o (128 points over its phase) as the newest held voice plays it now;
+       false when no key holds a voice (the editor then shows the still picture) */
+    bool liveWave(int o, float *y128) const;
 
 private:
+    static constexpr int LIVEN = 128;
+    float live[3][LIVEN] = {};
+    const void *liveV = nullptr;   /* the voice it follows (a Voice) */
+    uint32_t liveAge = 0;
     /* ------------------------------------------------------------ state --- */
     struct Env {
         uint8_t st = 0;              /* ES_* */

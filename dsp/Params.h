@@ -92,7 +92,9 @@ enum Param {
     P_MC_VAL1, P_MC_BTN1 = P_MC_VAL1 + NMACRO, P_MC_NAME1 = P_MC_BTN1 + NMACRO, P_MC_DST = P_MC_NAME1 + NMACRO,
     /* the MOD MATRIX */
     P_MOD1 = P_MC_DST + NMACRO * NMACRODST * MR_N,
-    NPARAM = P_MOD1 + NMOD * MM_N
+    /* added later, at the end so the order of the older ones (DAW automation, MPC) stays */
+    P_AMP_ENV2 = P_MOD1 + NMOD * MM_N,
+    NPARAM
 };
 inline int pOsc(int o, int k) { return P_OSC1 + o * OS_N + k; }
 inline int pMut(int m, int k) { return P_MUT1 + m * MT_N + k; }

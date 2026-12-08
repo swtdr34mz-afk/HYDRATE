@@ -437,6 +437,8 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, float det, bool 
     v.sus = false;
     v.sost = false;
     v.age = ++ageN;
+    liveV = &v;
+    liveAge = v.age;
     v.uniDet = det;
     v.press = 0.0f;
     lastVoice = (int)(&v - V);
@@ -1176,7 +1178,11 @@ void Engine::voiceSetup(Voice &v)
     float lfo2 = v.src[SRC_LFO1 + 1], la = P[P_AMP_LFO2] / 64.0f, va = P[P_AMP_VEL] / 64.0f;
     float lf = 1.0f - std::fabs(la) * 0.5f * (1.0f - (la >= 0.0f ? lfo2 : -lfo2));
     float vf = va >= 0.0f ? 1.0f - va * (1.0f - v.vel) : 1.0f + va * v.vel;
-    float e2 = v.env[1].v;
+    /* ENV 2 Amount: how much ENV 2 shapes the amp; the rest is a gate (full while held, ENV 2's release after) */
+    const Env &E2 = v.env[1];
+    float ea = clampf(P[P_AMP_ENV2] / 128.0f, 0.0f, 1.0f);
+    float gate = E2.st == ES_IDLE ? 0.0f : E2.st == ES_REL ? (E2.from > 1e-4f ? clampf(E2.v / E2.from, 0.0f, 1.0f) : 0.0f) : 1.0f;
+    float e2 = E2.v * ea + gate * (1.0f - ea);
     v.ampT = e2 * lvl * clampf(lf, 0.0f, 1.0f) * clampf(vf, 0.0f, 1.0f) * 0.8f;
 }
 
@@ -1385,6 +1391,9 @@ void Engine::voiceRender(Voice &v, float *L, float *R)
             v.oo[o] = y2;
         }
         v.oo[2] = need3 ? wave(v, 2, v.ph[2]) : 0.0f;
+        if ((const void *)&v == liveV)   /* LIVE WAVE: the newest held voice's oscillators, binned by their phase */
+            for (int o = 0; o < 3; o++)
+                live[o][(int)(v.ph[o] * (float)LIVEN) & (LIVEN - 1)] = v.oo[o];
         for (int o = 0; o < 3; o++) {
             v.ph[o] += v.inc[o];
             v.ph[o] -= std::floor(v.ph[o]);
@@ -1923,5 +1932,14 @@ void Engine::render(float *L, float *R, int n)
         R[i] = bufR[gpos];
         gpos++;
     }
+}
+bool Engine::liveWave(int o, float *y) const
+{
+    const Voice *v = static_cast<const Voice *>(liveV);
+    if (!v || o < 0 || o > 2 || !v->active || !v->gate || v->age != liveAge)
+        return false;
+    for (int i = 0; i < LIVEN; i++)
+        y[i] = live[o][i];
+    return true;
 }
 } // namespace hy
