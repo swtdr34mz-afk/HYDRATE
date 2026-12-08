@@ -13,6 +13,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout HydrateProcessor::createLayo
     for (int p = 0; p < NPARAM; p++) {
         const ParamDef &d = pdef(p);
         juce::NormalisableRange<float> range(d.lo, d.hi, d.step, d.skew);
+        if (d.curve)                                 /* (a knob curve measured on a Hydrasynth: the host's the same) */
+            range = juce::NormalisableRange<float>(d.lo, d.hi, [p](float, float, float n) { return fromNorm(p, n); },
+                                                   [p](float, float, float v) { return toNorm(p, v); });
         layout.add(std::make_unique<juce::AudioParameterFloat>(
             juce::ParameterID{d.id, 1}, d.name, range, d.def,
             juce::AudioParameterFloatAttributes()

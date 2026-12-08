@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+[minor] The knobs now follow a real Hydrasynth, measured with C0PYC4T: envelope times, filter 1 cutoff and LFO rate sweep like on the hardware (patches sound as before, only the knob travel changed)
+
 ## 2.2.0
 - New: LIVE WAVE - hold a note and the display shows each oscillator as it really plays right now (mutants, scan and sync included); let go and the still picture comes back.
 - New: envelope and LFO pictures - open an ENV or LFO page and the display draws its shape, updating as you turn (Smooth and Phase included).
