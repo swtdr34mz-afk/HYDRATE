@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- New: LAYOUT (ACID skin) - press LAYOUT and drag MAIN SYSTEMS, ARPEGGIATOR or MASTER CONTROL onto another to swap them; the order stays for every instance, RESET brings back the first one
+
 ## 2.2.0
 - New: LIVE WAVE - hold a note and the display shows each oscillator as it really plays right now (mutants, scan and sync included); let go and the still picture comes back.
 - New: envelope and LFO pictures - open an ENV or LFO page and the display draws its shape, updating as you turn (Smooth and Phase included).
