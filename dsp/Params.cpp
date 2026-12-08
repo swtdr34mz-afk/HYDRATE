@@ -490,6 +490,8 @@ float toNorm(int p, float v)
 {
     const ParamDef &d = pdef(p);
     if (d.curve) {                                   /* (the curve rises: halved down to the knob position) */
+        if (v >= curveAt(d, 1.0f)) return 1.0f;      /* (its ends exact: the top may be reached before the knob's end) */
+        if (v <= curveAt(d, 0.0f)) return 0.0f;
         float a = 0.0f, b = 1.0f;
         for (int i = 0; i < 24; i++) {
             float m = 0.5f * (a + b);
