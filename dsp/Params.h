@@ -142,7 +142,10 @@ struct ParamDef {
     Kind kind;
     const char *const *choice;
     int dst;                   /* its mod destination (-1: none) */
+    const float *curve;        /* a knob curve measured on a Hydrasynth (HydraCal.h, 8 points at 0, 1/7 .. 1), else null */
+    int curveKind;             /* CK_TIME: log2 seconds, 0 at the bottom; CK_LOG: log2 of the value; CK_LIN: the value */
 };
+enum { CK_NONE, CK_TIME, CK_LOG, CK_LIN };
 const std::vector<ParamDef> &params();
 inline const ParamDef &pdef(int p) { return params()[(size_t)p]; }
 

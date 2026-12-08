@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "Params.h"
+#include "HydraCal.h"
 #include "Waves.h"
 #include <cmath>
 #include <cstdio>
@@ -390,6 +391,18 @@ static std::vector<ParamDef> build()
     for (auto &d : b.v)
         if (d.id[0] == 0)
             std::snprintf(d.id, sizeof d.id, "unused");
+    for (int e = 0; e < 5; e++) {
+        b.v[(size_t)pEnv(e, EN_ATK)].curve = CAL_ATK;
+        b.v[(size_t)pEnv(e, EN_DEC)].curve = CAL_DEC;
+        b.v[(size_t)pEnv(e, EN_REL)].curve = CAL_REL;
+        for (int k : {EN_ATK, EN_DEC, EN_REL}) b.v[(size_t)pEnv(e, k)].curveKind = CK_TIME;
+    }
+    for (int l = 0; l < 5; l++) {
+        b.v[(size_t)pLfo(l, LF_RATE)].curve = CAL_LFO;
+        b.v[(size_t)pLfo(l, LF_RATE)].curveKind = CK_LOG;
+    }
+    b.v[(size_t)P_F1_CUT].curve = CAL_CUT;
+    b.v[(size_t)P_F1_CUT].curveKind = CK_LIN;
     return b.v;
 }
 
@@ -465,9 +478,27 @@ static std::vector<DstDef> buildDst()
 }
 
 /* -------------------------------------------------------- normalisation --- */
+static float curveAt(const ParamDef &d, float n)
+{
+    float x = (n < 0 ? 0 : n > 1 ? 1 : n) * 7.0f;
+    int i = x >= 7.0f ? 6 : (int)x;
+    float f = x - (float)i, c = d.curve[i] + (d.curve[i + 1] - d.curve[i]) * f;
+    float v = d.curveKind == CK_LIN ? c : d.curveKind == CK_TIME && i == 0 ? std::exp2(d.curve[1]) * f : std::exp2(c);
+    return v < d.lo ? d.lo : v > d.hi ? d.hi : v;
+}
 float toNorm(int p, float v)
 {
     const ParamDef &d = pdef(p);
+    if (d.curve) {                                   /* (the curve rises: halved down to the knob position) */
+        if (v >= curveAt(d, 1.0f)) return 1.0f;      /* (its ends exact: the top may be reached before the knob's end) */
+        if (v <= curveAt(d, 0.0f)) return 0.0f;
+        float a = 0.0f, b = 1.0f;
+        for (int i = 0; i < 24; i++) {
+            float m = 0.5f * (a + b);
+            (curveAt(d, m) < v ? a : b) = m;
+        }
+        return 0.5f * (a + b);
+    }
     if (d.hi <= d.lo)
         return 0.0f;
     float n = (v - d.lo) / (d.hi - d.lo);
@@ -480,6 +511,8 @@ float fromNorm(int p, float n)
 {
     const ParamDef &d = pdef(p);
     n = n < 0 ? 0 : n > 1 ? 1 : n;
+    if (d.curve)
+        return curveAt(d, n);
     if (d.skew != 1.0f && n > 0.0f)
         n = std::pow(n, 1.0f / d.skew);
     float v = d.lo + (d.hi - d.lo) * n;
