@@ -10,6 +10,8 @@
 #include "Engine.h"
 #include "Presets.h"
 #include "SwtdRemote.h"
+#include "HwLink.h"
+#include "HwLinkTable.h"
 
 class HydrateProcessor : public juce::AudioProcessor
 {
@@ -47,6 +49,10 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     juce::RangedAudioParameter *param(int p) const { return prm[p]; }
     float value(int p) const;                  /* in its unit */
+    /* HW LINK: the knobs turn a real Hydrasynth (src/HwLink.h); a knob goes as its travel, a step as its step */
+    hw::HwLink hwLink{hw::DEVICE, "DURST", hw::table(), [this](int p) {
+        return hw::stepped(p) ? value(p) - hy::pdef(p).lo : param(p)->getValue();
+    }};
     void setValue(int p, float v);             /* (from the editor: a whole gesture) */
     void beginEdit(int p) { prm[p]->beginChangeGesture(); }
     void endEdit(int p) { prm[p]->endChangeGesture(); }
