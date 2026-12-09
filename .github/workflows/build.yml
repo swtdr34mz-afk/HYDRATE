@@ -71,7 +71,7 @@ jobs:
       - name: build
         run: cmake -S tests -B build-tests -DCMAKE_BUILD_TYPE=Release && cmake --build build-tests --parallel 4
       - name: run
-        run: build-tests/engine_tests
+        run: build-tests/engine_tests && build-tests/hwlink_test
 
   # the MPC plugin (mpc/): Akai's MPC Plugin SDK (pinned) builds it for the MPC's two CPUs and checks it; our own host
   # test plays it as the MPC would (44.1 kHz, its block sizes, programs, its saved state); then the Open MPC catalog's
