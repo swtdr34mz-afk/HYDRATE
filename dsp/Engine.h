@@ -54,14 +54,18 @@ public:
     void setSpread(float s) { spread = s < 0.0f ? 0.0f : s > 1.0f ? 1.0f : s; }
     int voiceCount() const { return nVoices; }
 
-    void noteOn(int note, float vel);
+    /* ch: the MIDI channel (1..16, 0: none). With MPE on, channels 2..16 are the notes' own: a note's bend (48
+       semitones), pressure (poly aftertouch) and slide (its CC 74) come on its channel; channel 1 stays for everything */
+    void setMpe(bool on) { mpe = on; }
+    bool mpeOn() const { return mpe; }
+    void noteOn(int note, float vel, int ch = 0);
     void noteOff(int note, float vel = 0.5f);
     void sustain(bool on);
-    void bend(float v);              /* -1..1 */
+    void bend(float v, int ch = 0);  /* -1..1 */
     void modWheel(float v);          /* 0..1 */
-    void aftertouch(float v);
+    void aftertouch(float v, int ch = 0);
     void polyAftertouch(int note, float v);
-    void cc(int n, float v);
+    void cc(int n, float v, int ch = 0);
     void allOff();
     int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
@@ -125,6 +129,8 @@ private:
         int idx = 0;                 /* its place (VoiceMod, the stereo spread) */
         bool active = false, gate = false, sus = false, sost = false;
         int note = -1, key = -1;     /* key: what plays it (a key, the arp's) */
+        int ch = 0;                  /* MPE: its channel; its own bend and slide (around 0.5) */
+        float mbend = 0.0f, mslide = 0.0f;
         float vel = 0.0f, offVel = 0.0f, press = 0.0f;
         uint32_t age = 0, seed = 1;
         float pitch = 60.0f, gFrom = 60.0f, gTo = 60.0f, gU = 1.0f, gDur = 0.0f;
@@ -163,6 +169,9 @@ private:
     };
 
     Patch pat;
+    bool mpe = false;
+    int noteCh = 0;                  /* (the channel of the note being started) */
+    float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};   /* MPE: each channel's last (slide: around 0.5) */
     Voice V[MAXV];
     Voice ghost;                     /* the modulation with no voice playing: the global parameters' */
     const float *gval = nullptr;     /* the global parameters as modulated now */

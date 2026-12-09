@@ -335,19 +335,21 @@ void HydrateProcessor::prepareToPlay(double sampleRate, int)
 
 void HydrateProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    engine.setMpe(mpeOn.load());
+    const int ch = m.getChannel();
     if (m.isNoteOn()) {
         if (splitLearn.exchange(false)) {          /* LOW SPLIT: the first key after switching on sets the split */
             learnedSplit.store(m.getNoteNumber());
             engine.setSplit(true, m.getNoteNumber());
         }
-        engine.noteOn(m.getNoteNumber(), m.getFloatVelocity());
+        engine.noteOn(m.getNoteNumber(), m.getFloatVelocity(), ch);
     }
     else if (m.isNoteOff())
         engine.noteOff(m.getNoteNumber(), m.getFloatVelocity());
     else if (m.isPitchWheel())
-        engine.bend((float)(m.getPitchWheelValue() - 8192) / 8192.0f);
+        engine.bend((float)(m.getPitchWheelValue() - 8192) / 8192.0f, ch);
     else if (m.isChannelPressure())
-        engine.aftertouch((float)m.getChannelPressureValue() / 127.0f);
+        engine.aftertouch((float)m.getChannelPressureValue() / 127.0f, ch);
     else if (m.isAftertouch())
         engine.polyAftertouch(m.getNoteNumber(), (float)m.getAfterTouchValue() / 127.0f);
     else if (m.isSustainPedalOn() || m.isSustainPedalOff())
@@ -355,7 +357,9 @@ void HydrateProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber();
         float v = (float)m.getControllerValue() / 127.0f;
-        engine.cc(cc, v);
+        engine.cc(cc, v, ch);
+        if (cc == 74 && mpeOn.load() && ch >= 2)       /* (MPE slide: the note's own, nothing else) */
+            return;
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 120: engine.panic(); break;
@@ -482,6 +486,7 @@ void HydrateProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
+    state.setProperty("mpe", mpeOn.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     auto *pg = xml->createNewChildElement("HYDRATEPATCH");
     patchToXml(currentPatch(), *pg);
@@ -503,6 +508,7 @@ void HydrateProcessor::setStateInformation(const void *data, int sizeInBytes)
     program = (int)state.getProperty("program", 0);
     uiScale = (float)(double)state.getProperty("uiScale", 0.8);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
+    mpeOn = (bool)state.getProperty("mpe", false);
     apvts.replaceState(state);
     if (hasPatch) {
         for (int i = 0; i < NPARAM; i++)

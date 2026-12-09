@@ -498,6 +498,37 @@ int main()
 #undef ESET
 #undef NON
 #undef FACTI
+    /* MPE: a note's own bend and slide (on its channel) move that note only; another channel leaves it alone; with
+       MPE off a channel's bend is everyone's, as before */
+    {
+        auto render = [&](bool mpe, int bendCh, int slideCh) {
+            Engine e;
+            e.prepare(48000.0f);
+            e.setVoices(8);
+            Patch p = factory(0);
+            e.setPatch(p);
+            e.setMpe(mpe);
+            e.noteOn(60, 0.8f, 3);
+            if (bendCh) e.bend(0.5f, bendCh);
+            if (slideCh) e.cc(74, 1.0f, slideCh);
+            std::vector<float> L(24000), R(24000);
+            for (int i = 0; i < 24000; i += 256) e.render(L.data() + i, R.data() + i, std::min(256, 24000 - i));
+            return L;
+        };
+        auto diff = [](const std::vector<float> &a, const std::vector<float> &b) {
+            double d = 0;
+            for (size_t i = 0; i < a.size(); i++) d += std::fabs((double)a[i] - b[i]);
+            return d;
+        };
+        auto plain = render(true, 0, 0);
+        double other = diff(plain, render(true, 2, 0)) + diff(plain, render(true, 0, 2));
+        double own = diff(plain, render(true, 3, 0));
+        double off = diff(render(false, 0, 0), render(false, 2, 0));
+        std::printf("  MPE: own bend %.2f, other channel %.6f, MPE off (bend on another channel) %.2f\n", own, other, off);
+        CHECK(other < 1e-6, "MPE: bend/slide on another channel moved the note (%.6f)", other);
+        CHECK(own > 1.0, "MPE: the note's own bend did nothing (%.3f)", own);
+        CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
