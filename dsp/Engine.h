@@ -26,6 +26,7 @@
  * The voices run at twice the sample rate (Quality HIGH; ECO: once), the modulation every 16 samples (0.36 ms),
  * glided across. All calls from the audio thread. */
 #pragma once
+#include "swtd_vcm.h"
 #include "Dsp.h"
 #include "Fx.h"
 #include "Params.h"
@@ -173,6 +174,17 @@ private:
     int noteCh = 0;                  /* (the channel of the note being started) */
     float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};   /* MPE: each channel's last (slide: around 0.5) */
     Voice V[MAXV];
+    swtd_vcm_card_t vcm[MAXV] = {};          /* VCM: each voice its own small, fixed character */
+    float vcmAmt = -1.0f;
+public:
+    void setVcm(float amount)                /* VCM, 0..1 (0: every voice alike, as before) */
+    {
+        amount = amount < 0 ? 0 : amount > 1 ? 1 : amount;
+        if (amount == vcmAmt) return;
+        vcmAmt = amount;
+        swtd_vcm_make(vcm, MAXV, 1, swtd_vcm_seed("durst"), amount);
+    }
+private:
     Voice ghost;                     /* the modulation with no voice playing: the global parameters' */
     const float *gval = nullptr;     /* the global parameters as modulated now */
     int nVoices = 8, os = 2;

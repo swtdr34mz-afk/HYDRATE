@@ -40,6 +40,7 @@ Engine::Engine()
 
 void Engine::prepare(double s)
 {
+    if (vcmAmt < 0) setVcm(0.0f);
     sr = (float)s;
     WaveBank::get();
     pre.prepare(sr);
@@ -428,6 +429,8 @@ void Engine::monoUpdate()
 
 void Engine::startVoice(Voice &v, int key, int note, float vel, float det, bool retrig, bool legato)
 {
+    const swtd_vcm_card_t &vk = vcm[&v - V];
+    det += vk.cents * 0.01f;   /* (VCM: this voice's own few cents) */
     const float *P = pat.v;
     bool was = v.active;
     float af = P[P_VO_AFEEL] / 127.0f;
@@ -484,7 +487,7 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, float det, bool 
             v.drift[o] = v.driftT[o] = 0.0f;
         }
     }
-    v.cutOff = rndF(v.seed) * af * 4.0f;
+    v.cutOff = rndF(v.seed) * af * 4.0f + vk.cutoff * 12.8f;   /* (VCM: its filter a little brighter or darker) */
     v.envScale = 1.0f + rndF(v.seed) * af * 0.2f;
     v.fadeK = 1.0f / ((P[P_VO_SNAP] > 0.5f ? 0.00005f : 0.0015f) * sr);
     if (!was)
@@ -573,6 +576,7 @@ void Engine::envRelease(Voice &v, int e)
 }
 void Engine::envStep(Voice &v, int e, float dt)
 {
+    dt /= vcm[&v - V].env;   /* (VCM: this voice's envelopes a shade quicker or slower) */
     Env &en = v.env[e];
     const float *P = v.val;
     float sus = clampf(P[pEnv(e, EN_SUS)] / 128.0f, 0.0f, 1.0f);
@@ -1192,7 +1196,7 @@ void Engine::voiceSetup(Voice &v)
     float ea = clampf(P[P_AMP_ENV2] / 128.0f, 0.0f, 1.0f);
     float gate = E2.st == ES_IDLE ? 0.0f : E2.st == ES_REL ? (E2.from > 1e-4f ? clampf(E2.v / E2.from, 0.0f, 1.0f) : 0.0f) : 1.0f;
     float e2 = E2.v * ea + gate * (1.0f - ea);
-    v.ampT = e2 * lvl * clampf(lf, 0.0f, 1.0f) * clampf(vf, 0.0f, 1.0f) * 0.8f;
+    v.ampT = e2 * lvl * clampf(lf, 0.0f, 1.0f) * clampf(vf, 0.0f, 1.0f) * 0.8f * vcm[&v - V].level;
 }
 
 float Engine::filter1(Voice &v, F1 &f, float x, float g, float res, float gateAmp)
