@@ -171,8 +171,9 @@ int Engine::quantizeNote(int n) const
 }
 
 static int8_t qmap[128];
-void Engine::noteOn(int note, float vel)
+void Engine::noteOn(int note, float vel, int ch)
 {
+    noteCh = ch >= 0 && ch <= 16 ? ch : 0;
     if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] > 0)
         keyAgain[note] = keyClock;
     if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
@@ -440,7 +441,13 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, float det, bool 
     liveV = &v;
     liveAge = v.age;
     v.uniDet = det;
-    v.press = 0.0f;
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const bool own = mpe && noteCh >= 2;
+        v.ch = noteCh;
+        v.mbend = own ? chBend[noteCh] : 0.0f;
+        v.mslide = own ? chSlide[noteCh] : 0.0f;
+        v.press = own ? chPress[noteCh] : 0.0f;
+    }
     lastVoice = (int)(&v - V);
     if (!was) {
         v.active = true;
@@ -848,6 +855,8 @@ void Engine::modulate(Voice &v)
     auto srcVal = [&](int s) -> float {
         if (s <= 0 || s >= NSRC)
             return 0.0f;
+        if (s == SRC_CC0 + 74 && mpe && v.ch >= 2)    /* (MPE slide: the note's own) */
+            return clampf(0.5f + v.mslide, 0.0f, 1.0f);
         return s >= SRC_CC0 ? ccV[s - SRC_CC0] : v.src[s];
     };
     /* first the routes that move other routes' depths and the macro knobs */
@@ -1005,7 +1014,7 @@ void Engine::voiceSetup(Voice &v)
             v.drift[o] += (v.driftT[o] - v.drift[o]) * 0.004f;
     }
     float vib = mwV * P[P_VO_VIBAMT] * fsin(vibPh);
-    float common = bendV * P[P_VO_PB] + vib + v.uniDet;
+    float common = bendV * P[P_VO_PB] + vib + v.uniDet + (mpe && v.ch >= 2 ? v.mbend * 48.0f : 0.0f);
     float warpF[2] = {1.0f, 1.0f};
     /* the mutants */
     for (int mi = 0; mi < 4; mi++) {
@@ -1753,19 +1762,48 @@ void Engine::sustain(bool on)
             }
         }
 }
-void Engine::bend(float x) { bendV = clampf(x, -1.0f, 1.0f); }
+void Engine::bend(float x, int ch)
+{
+    x = clampf(x, -1.0f, 1.0f);
+    if (mpe && ch >= 2 && ch <= 16) {
+        chBend[ch] = x;
+        for (auto &v : V)
+            if (v.active && v.ch == ch)
+                v.mbend = x;
+        return;
+    }
+    bendV = x;
+}
 void Engine::modWheel(float x) { mwV = clampf(x, 0.0f, 1.0f); }
-void Engine::aftertouch(float x) { atV = clampf(x, 0.0f, 1.0f); }
+void Engine::aftertouch(float x, int ch)
+{
+    x = clampf(x, 0.0f, 1.0f);
+    if (mpe && ch >= 2 && ch <= 16) {   /* (MPE: the note's own pressure, as poly aftertouch) */
+        chPress[ch] = x;
+        for (auto &v : V)
+            if (v.active && v.ch == ch)
+                v.press = x;
+        return;
+    }
+    atV = x;
+}
 void Engine::polyAftertouch(int note, float x)
 {
     for (auto &v : V)
         if (v.active && v.note == note)
             v.press = clampf(x, 0.0f, 1.0f);
 }
-void Engine::cc(int n, float x)
+void Engine::cc(int n, float x, int ch)
 {
     if (n < 0 || n > 127)
         return;
+    if (n == 74 && mpe && ch >= 2 && ch <= 16) {   /* (MPE slide: that note's alone) */
+        chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+        for (auto &v : V)
+            if (v.active && v.ch == ch)
+                v.mslide = chSlide[ch];
+        return;
+    }
     ccV[n] = clampf(x, 0.0f, 1.0f);
     if (n == 2)
         brV = ccV[n];

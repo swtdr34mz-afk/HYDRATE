@@ -1205,8 +1205,12 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     m.addSeparator();
     m.addItem(10000, "Reload user patches");
     m.addItem(10001, "Open patch folder");
+    m.addSeparator();
+    m.addItem(10002, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     m.showMenuAsync(menuOptions(screen), [this](int r) {
-        if (r == 10000)
+        if (r == 10002)
+            proc.mpeOn = !proc.mpeOn.load();
+        else if (r == 10000)
             proc.loadUserPatches();
         else if (r == 10001) {
             auto f = proc.savedTo.existsAsFile() ? proc.savedTo.getParentDirectory() : HydrateProcessor::patchFolder();

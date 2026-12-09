@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE: switch it on in the patch menu - each note its own pitch bend (48 semitones), pressure (as poly aftertouch) and slide (its CC 74 in the mod matrix); saved with the project
 
 ## 2.3.0
  The knobs now follow a real Hydrasynth, measured with C0PYC4T: envelope times, filter 1 cutoff and LFO rate sweep like on the hardware (patches sound as before, only the knob travel changed)
