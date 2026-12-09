@@ -17,3 +17,7 @@ if(MSVC)
 else()
     target_compile_options(engine_tests PRIVATE -O2 -Wall -Wextra)
 endif()
+
+# HW LINK's table against the parameters (hwlink_test.cpp)
+add_executable(hwlink_test hwlink_test.cpp ${R}/dsp/Params.cpp ${R}/dsp/Waves.cpp)
+target_include_directories(hwlink_test PRIVATE ${R}/dsp ${R}/src)

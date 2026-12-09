@@ -1299,8 +1299,11 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     m.addItem(10001, "Open patch folder");
     m.addSeparator();
     m.addItem(10002, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
-    m.showMenuAsync(menuOptions(screen), [this](int r) {
-        if (r == 10002)
+    m.addItem(10003, "HW LINK: your Hydrasynth ...", true, proc.hwLink.following());
+    m.showMenuAsync(menuOptions(screen), [this, screen](int r) {
+        if (r == 10003)
+            juce::CallOutBox::launchAsynchronously(proc.hwLink.makePanel(), screen, nullptr);
+        else if (r == 10002)
             proc.mpeOn = !proc.mpeOn.load();
         else if (r == 10000)
             proc.loadUserPatches();
