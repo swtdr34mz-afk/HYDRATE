@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.3.1
 - MPE: switch it on in the patch menu - each note its own pitch bend (48 semitones), pressure (as poly aftertouch) and slide (its CC 74 in the mod matrix); saved with the project
 
 ## 2.3.0
