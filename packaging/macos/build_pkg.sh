@@ -62,6 +62,7 @@ EOF
 mkdir -p "$work/pkgs" "$work/resources"
 component vst3 "$art/VST3/DURST.vst3"      /Library/Audio/Plug-Ins/VST3/SWTDR34MZ
 component au   "$art/AU/DURST.component"   /Library/Audio/Plug-Ins/Components
+component clap "$art/CLAP/DURST.clap"       /Library/Audio/Plug-Ins/CLAP
 component app  "$art/Standalone/DURST.app" /Applications
 
 sed "s/@VERSION@/$version/g" "$here/resources/welcome.html" > "$work/resources/welcome.html"

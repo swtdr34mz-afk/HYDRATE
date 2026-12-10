@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New: VCM (patch menu > VCM): every voice gets its own small, fixed character - a few cents off, a filter a little brighter or darker, a touch louder or quieter - like a real instrument built from voice cards. OFF by default, so existing sounds stay as they are
+- New: CLAP version in every download (Windows: put the .clap into C:\Program Files\Common Files\CLAP, Linux: ~/.clap; the Mac installer does it for you)
+<!-- no-announce -->
 
 ## 2.4.0
 - HW LINK: DURST's knobs turn a real ASM Hydrasynth live over MIDI (on the Hydrasynth: System Setup, MIDI, Param RX set to CC). Patch menu → HW LINK: pick the MIDI output and channel, CONNECT, then FOLLOW (every knob you turn) or SEND ALL (the whole sound). WaveScan, mutants, mixer, both filters, envelopes, LFOs, macros, FX, delay, reverb, glide, arp — everything the Hydrasynth's CC chart has.

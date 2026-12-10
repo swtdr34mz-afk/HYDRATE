@@ -529,6 +529,28 @@ int main()
         CHECK(own > 1.0, "MPE: the note's own bend did nothing (%.3f)", own);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
+    /* VCM: off = sound exactly as before; on = voices differ, and the same voice sounds the same again */
+    {
+        patchInit(p);
+        auto grab = [&](float amt) {
+            Engine e;
+            e.prepare(48000.0f);
+            e.setVoices(8);
+            e.setPatch(p);
+            e.setVcm(amt);
+            e.noteOn(48, 0.9f);
+            e.noteOn(55, 0.8f);
+            std::vector<float> L(24000), R(24000);
+            for (int i = 0; i < 24000; i += 256) e.render(L.data() + i, R.data() + i, std::min(256, 24000 - i));
+            return L;
+        };
+        auto a = grab(0.0f), b = grab(1.0f), c = grab(1.0f);
+        double dab = 0, dbc = 0;
+        for (size_t i = 0; i < a.size(); i++) { dab += std::fabs(a[i] - b[i]); dbc += std::fabs(b[i] - c[i]); }
+        std::printf("  VCM: off vs on %.3f, on vs on again %.6f\n", dab, dbc);
+        CHECK(dab > 1.0, "VCM on must change the sound");
+        CHECK(dbc == 0.0, "VCM must be repeatable");
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

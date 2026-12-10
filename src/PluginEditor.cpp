@@ -1208,7 +1208,18 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     m.addSeparator();
     m.addItem(10002, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     m.addItem(10003, "HW LINK: your Hydrasynth ...", true, proc.hwLink.following());
+    {   /* VCM: each voice its own small, fixed character, as on an instrument built from voice cards */
+        juce::PopupMenu vm;
+        const float vcur = proc.apvts.getRawParameterValue("vcm")->load();
+        for (int k = 0; k <= 4; k++)
+            vm.addItem(900100 + k, k == 0 ? juce::String("OFF") : juce::String(k * 25) + " %", true, std::abs(vcur - (float)(k * 25)) < 12.5f);
+        m.addSubMenu("VCM (each voice its own character)", vm);
+    }
     m.showMenuAsync(menuOptions(screen), [this, screen](int r) {
+        if (r >= 900100 && r <= 900104) {
+            if (auto *vp = proc.apvts.getParameter("vcm")) vp->setValueNotifyingHost(vp->convertTo0to1((float)((r - 900100) * 25)));
+            return;
+        }
         if (r == 10003)
             juce::CallOutBox::launchAsynchronously(proc.hwLink.makePanel(), screen, nullptr);
         else if (r == 10002)

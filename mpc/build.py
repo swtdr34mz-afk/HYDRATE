@@ -23,7 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NAME = "DURST"
-ENGINE = ["dsp/Engine.cpp", "dsp/Engine.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
+ENGINE = ["dsp/Engine.cpp", "dsp/Engine.h", "dsp/swtd_vcm.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
           "dsp/Waves.cpp", "dsp/Waves.h", "dsp/Fx.cpp", "dsp/Fx.h", "dsp/Phrases.cpp", "dsp/Phrases.h", "dsp/Dsp.h", "dsp/HydraCal.h"]
 
 
