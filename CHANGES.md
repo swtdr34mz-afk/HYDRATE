@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.2
 - Arp RATCHET works right away: CHANCE now starts at 100 % (before 0 %, so RATCHET alone did nothing). Saved sounds stay as they are.
 
 ## 2.5.1
