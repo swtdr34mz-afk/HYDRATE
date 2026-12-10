@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - Durst Dawn (pad), Brass Monument (poly) and Abyss Bass (bass). DURST is an instrument to learn, not a preset dispenser
+- Already had DURST? Your own patches stay right where they are, and the old factory patches are kept for you in Patches/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 
 ## 2.4.1
 - New: VCM (patch menu > VCM): every voice gets its own small, fixed character - a few cents off, a filter a little brighter or darker, a touch louder or quieter - like a real instrument built from voice cards. OFF by default, so existing sounds stay as they are

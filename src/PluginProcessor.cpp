@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "PluginProcessor.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "Fx.h"
 #include "PluginEditor.h"
 
@@ -69,6 +71,7 @@ HydrateProcessor::HydrateProcessor()
     }
     for (auto &s : scope)
         s.store(0.0f);
+    keepLegacyBank();
     loadUserPatches();
     live = factory(0);
     applyPatch(live, true);
@@ -262,11 +265,33 @@ bool HydrateProcessor::patchFromXml(const juce::XmlElement &x, Patch &p)
         std::memcpy(p.step, mb.getData(), sizeof p.step);
     return true;
 }
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had DURST before keeps the rest,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void HydrateProcessor::keepLegacyBank()
+{
+    auto docs = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+    bool usedBefore = winsize::file("HYDRATE").existsAsFile() || docs.getChildFile("DURST").isDirectory() || docs.getChildFile("HYDRATE").isDirectory();
+    if (!welcome::firstRun("HYDRATE", usedBefore))
+        return;
+    auto folder = patchFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < legacyCount(); i++) {
+        juce::XmlElement x("HYDRATEPATCH");
+        patchToXml(legacy(i), x);
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " "
+                                     + juce::File::createLegalFileName(juce::String(legacy(i).name)) + ".hydrate");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
+}
+
 void HydrateProcessor::loadUserPatches()
 {
     userPatches.clear();
     juce::StringArray names;
-    for (auto folder : {patchFolder(), patchFolder2()}) {
+    for (auto folder : {patchFolder(), patchFolder2(), patchFolder().getChildFile("Legacy")}) {   /* (the old bank last) */
         auto files = folder.findChildFiles(juce::File::findFiles, false, "*.hydrate");
         files.sort();
         for (auto &f : files)

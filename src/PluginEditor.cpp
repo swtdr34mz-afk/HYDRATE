@@ -1971,6 +1971,21 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
         else if (&c == &cpanel) f = cpanel.tipAt(pt.toFloat());
         return f;
     });
+    if (welcome::pending("DURST")) {
+        welcome::Card::Info wi;
+        wi.plugin = "DURST";
+        wi.title = "DURST";
+        wi.glow = juce::Colour(0xff2fe3ff);
+        for (int i = 1; i < hy::factoryCount() && i <= 3; i++)
+            { juce::String n(hy::factory(i).name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<HydrateEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 HydrateEditor::~HydrateEditor()
 {
@@ -2055,6 +2070,8 @@ bool HydrateEditor::keyPressed(const juce::KeyPress &k)
 
 void HydrateEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
     float s = (float)getWidth() / (float)HydratePanel::W;
     shade->setBounds(getLocalBounds());

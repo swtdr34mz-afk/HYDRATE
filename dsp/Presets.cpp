@@ -585,11 +585,26 @@ static const std::vector<Patch> &all()
     static const std::vector<Patch> P = build();
     return P;
 }
-int factoryCount() { return (int)all().size(); }
-Patch factory(int i)
+int legacyCount() { return (int)all().size(); }
+Patch legacy(int i)
 {
     const auto &P = all();
     return P[(size_t)(i < 0 ? 0 : i >= (int)P.size() ? (int)P.size() - 1 : i)];
+}
+
+/* the factory: the INIT PATCH and three SIGNATURE sounds to learn from (Durst Dawn pad, Brass Monument poly, Abyss Bass
+ * bass) - the rest is the player's to make; the old bank stays as legacy() (Programs/Legacy for earlier players, the
+ * MPC, the tests) */
+int factoryCount() { return 4; }
+Patch factory(int i)
+{
+    static const int pick[4] = {-1, 0, 8, 2};
+    if (i <= 0 || i >= 4) {
+        Patch p = legacy(legacyCount() - 1);             /* (Init Saw) */
+        std::snprintf(p.name, sizeof p.name, "Init Patch");
+        return p;
+    }
+    return legacy(pick[i]);
 }
 
 /* ================================================================= RANDOM === */

@@ -96,6 +96,7 @@ static double balance(Patch p)
 
 int main()
 {
+    CHECK(hy::factoryCount() == 4 && std::strcmp(hy::factory(0).name, "Init Patch") == 0, "factory: INIT + 3 SIGNATURE");
     Patch p;
     /* LIVE WAVE: a held note shows its oscillator's cycle, nothing after the key is let go */
     {
@@ -322,8 +323,8 @@ int main()
     }
     /* BALANCE: a pad doesn't lean or wander to one side - every factory patch, and Init Saw at full WIDTH in each
      * STEREO MODE (Surf Static's noise wanders on purpose) */
-    for (int i = 0; i < factoryCount(); i++) {
-        Patch p = factory(i);
+    for (int i = 0; i < legacyCount(); i++) {
+        Patch p = legacy(i);
         if (std::strcmp(p.name, "Surf Static") == 0)
             continue;
         double b = balance(p);
@@ -337,9 +338,9 @@ int main()
             }
     }
     /* the factory patches at three rates */
-    for (int i = 0; i < NFACTORY; i++)
+    for (int i = 0; i < legacyCount(); i++)
         for (float sr : {44100.0f, 48000.0f, 96000.0f}) {
-            p = factory(i);
+            p = legacy(i);
             Res r = chord(p, sr, 16, 0.8f);
             CHECK(r.finite && r.peak < 4.0f && r.rms > 1e-4f, "factory %d %s at %.0f: peak %.3f rms %.5f", i, p.name, sr, r.peak, r.rms);
         }
@@ -400,19 +401,19 @@ int main()
         e.prepare(48000.0);
         std::vector<float> bl(256), br(256);
         auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
-        const int N = NFACTORY;
+        const int N = legacyCount();
         for (int k = 0; k < N; k++) {
             e.panic(); go(256);
-            e.setPatch(factory(k));
+            e.setPatch(legacy(k));
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(4800);
-            e.setPatch(factory((k + 1) % N));
+            e.setPatch(legacy((k + 1) % N));
             go(2400);
             e.noteOff(60); e.noteOff(64);
             go(48000 * 12);
             int a = e.voicesSounding();
             e.panic(); go(256);
-            e.setPatch(factory((k + 1) % N));
+            e.setPatch(legacy((k + 1) % N));
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(7200);
             e.noteOff(60); e.noteOff(64);
@@ -424,7 +425,7 @@ int main()
 #define PSET(p_, k_, v_) (p_).v[k_] = (float)(v_)
 #define ESET(e_, k_, v_) (e_).setParam(k_, (float)(v_))
 #define NON(n_) e.noteOn(n_, 0.9f)
-#define FACTI(i) factory(i)
+#define FACTI(i) legacy(i)
 
     /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails */
     {
@@ -435,7 +436,7 @@ int main()
         for (int it = 0; it < 120; it++) {
             Engine e;
             e.prepare(48000.0);
-            Patch p = FACTI(it % factoryCount());
+            Patch p = FACTI(it % legacyCount());
             if (it >= 30)
                 for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd((int)pdef(k).lo, (int)pdef(k).hi));
             e.setPatch(p);
@@ -505,7 +506,7 @@ int main()
             Engine e;
             e.prepare(48000.0f);
             e.setVoices(8);
-            Patch p = factory(0);
+            Patch p = legacy(0);
             e.setPatch(p);
             e.setMpe(mpe);
             e.noteOn(60, 0.8f, 3);

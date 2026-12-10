@@ -94,6 +94,7 @@ public:
     static juce::File patchFolder2();
     juce::File savedTo;                          /* where the last SAVE went */
     void loadUserPatches();
+    void keepLegacyBank();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
     {
