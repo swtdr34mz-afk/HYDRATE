@@ -9,7 +9,9 @@
 namespace hy
 {
 int factoryCount();
-Patch factory(int i);
+Patch factory(int i);                          /* INIT PATCH + three SIGNATURE sounds */
+int legacyCount();                             /* the old bank (Programs/Legacy, MPC, tests) */
+Patch legacy(int i);
 /* RANDOM: a new patch from the seed - musical ranges, checked to be audible and levelled like the factory sounds */
 Patch randomPatch(uint32_t seed);
 #define NFACTORY factoryCount()

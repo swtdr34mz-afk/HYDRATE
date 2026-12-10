@@ -311,7 +311,7 @@ int main(int argc, char **argv)
         q.d(effSetSampleRate, 0, 0, nullptr, 44100.0f);
         q.d(effSetBlockSize, 0, 512);
         q.d(effOpen);
-        q.d(effSetProgram, 0, 2);
+        q.d(effSetProgram, 0, 6);
         prepare(q, 512);
         auto out = render(q, LEN, phrase(LEN), blocks);
         q.d(effMainsChanged, 0, 0);
@@ -388,7 +388,7 @@ int main(int argc, char **argv)
     /* INIT: a press gives the INIT sound (CUTOFF open), the host told, and INIT is off again */
     {
         int cut = param(p, "F1 Cutoff"), ini = param(p, "Init");
-        p.d(effSetProgram, 0, 2);
+        p.d(effSetProgram, 0, 6);
         p.e->setParameter(p.e, cut, 0.2f);
         automated = 0;
         p.e->setParameter(p.e, ini, 1.0f);
@@ -402,7 +402,7 @@ int main(int argc, char **argv)
     /* the arp on the MPC's tempo, its notes ending when the keys go */
     {
         int arpOn = param(p, "Arp On");
-        p.d(effSetProgram, 0, 30);   /* (Init Saw) */
+        p.d(effSetProgram, 0, 34);   /* (Init Saw, in the Legacy bank) */
         p.e->setParameter(p.e, arpOn, 1.0f);
         auto s = render(p, 44100 * 6, {{100, 0x90, 60, 100}, {100, 0x90, 64, 100}, {100, 0x90, 67, 100}, {44100 * 3, 0x80, 60, 0},
                                        {44100 * 3, 0x80, 64, 0}, {44100 * 3, 0x80, 67, 0}}, {256});

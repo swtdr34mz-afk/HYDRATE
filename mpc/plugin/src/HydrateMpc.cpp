@@ -24,6 +24,8 @@
 
 namespace {
 using namespace hy;
+static int mpcCount() { return factoryCount() + legacyCount(); }
+static Patch mpcPatch(int k) { return k < factoryCount() ? factory(k) : legacy(k - factoryCount()); }
 using namespace hmpc;
 
 class HydrateMpc : public mpc::Plugin
@@ -59,8 +61,8 @@ public:
         addParam(mpc::boolParam("init", "Init", false));
 
         /* the factory patches as the MPC's programs (VOLUME, VOICES and QUALITY as they are at the start) */
-        for (int k = 0; k < factoryCount(); k++) {
-            Patch f = factory(k);
+        for (int k = 0; k < mpcCount(); k++) {   /* the factory, then the old bank (the MPC keeps no folder) */
+            Patch f = mpcPatch(k);
             std::vector<float> v((size_t)kNumParams, 0.0f);
             v[kVolume] = 0.7f;
             for (int p = 0; p < NPARAM; p++)
@@ -132,8 +134,8 @@ public:
         /* a factory program chosen: its step LFOs */
         if (currentProgram() != lastProgram) {
             lastProgram = currentProgram();
-            if (lastProgram >= 0 && lastProgram < factoryCount()) {
-                Patch f = factory(lastProgram);
+            if (lastProgram >= 0 && lastProgram < mpcCount()) {
+                Patch f = mpcPatch(lastProgram);
                 std::memcpy(steps, f.step, sizeof steps);
                 stepsDirty = true;
             }
