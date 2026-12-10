@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Arp RATCHET works right away: CHANCE now starts at 100 % (before 0 %, so RATCHET alone did nothing). Saved sounds stay as they are.
 
 ## 2.5.0
 - A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - Durst Dawn (pad), Brass Monument (poly) and Abyss Bass (bass). DURST is an instrument to learn, not a preset dispenser
