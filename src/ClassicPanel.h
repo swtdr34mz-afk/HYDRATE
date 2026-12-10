@@ -35,6 +35,7 @@ public:
     int tabAt(juce::Point<float> p) const;
     std::function<void(int)> onSection;
     std::function<void()> onSkin;
+    std::function<void()> onRelayout;                    /* (LAYOUT changed a section's place or size) */
     void setZoom(juce::Rectangle<float> r, float relative);   /* (empty: the whole panel) */
     bool moving = false;                                 /* (the zoom animating: the pictures only stretched) */
 
@@ -119,14 +120,16 @@ private:
     void saveDialog();
     void initMenu(juce::Rectangle<int> screen, bool random);
     int ctlAt(juce::Point<float> p) const;
-    /* LAYOUT: the top row's three columns (MAIN SYSTEMS, ARPEGGIATOR, MASTER CONTROL) in the user's order, swapped by
-     * dragging one onto another; kept for every instance (layout.txt). The panel is built and drawn in its first
-     * order, the columns shifted when drawn and the mouse shifted back. */
+    /* LAYOUT: the top row's three columns (MAIN SYSTEMS, ARPEGGIATOR, MASTER CONTROL) in the user's order and size
+     * (ClassicPanel.cpp, LAYOUT); kept for every instance (layout.txt) */
     bool layoutMode = false;
     int dragCol = -1, layoutIdx = -1, skinIdx = -1;
     float dragDx = 0.0f;
     void paintAll(juce::Graphics &);
     void setLayoutMode(bool on);
+    void relayout();                                     /* (the layout changed: pictures anew, the zoom told) */
+    juce::Image plain;                                   /* (the bare panel, between the regions) */
+    float plainScale = 0.0f, fixedDensity = 0.0f;
     juce::String moduleName(Module m) const;
     std::unique_ptr<juce::AlertWindow> saveWin;
     juce::String flashText;
