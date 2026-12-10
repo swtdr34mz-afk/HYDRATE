@@ -45,6 +45,11 @@ constexpr float SCW = 954.0f / 6.0f, SCY0 = 728, SCDY = 58;
 inline float scX(int c) { return 534 + SCW * ((float)c + 0.5f); }
 
 /* ------------------------------------------------------------------------------ LAYOUT --- */
+/* The top row's three columns (MAIN SYSTEMS, ARPEGGIATOR, MASTER CONTROL) in the user's order and each at the user's
+ * size: swapped by dragging, sized with the mouse wheel (or + / -) in LAYOUT. The row always fills its width: a column
+ * made larger takes the room from the other two. A column larger than at first makes the row taller; the bottom row
+ * (FILTERS, MODULATION) then moves down and gets smaller to fit. The panel is built and drawn as at first: each
+ * region is drawn through its own transform, the mouse mapped back. Kept for every instance (layout.txt). */
 namespace
 {
 const juce::Rectangle<float> &colRect(int c)
@@ -52,63 +57,107 @@ const juce::Rectangle<float> &colRect(int c)
     static const juce::Rectangle<float> R[3] = {R_MAIN, R_ARP, R_MC};
     return R[juce::jlimit(0, 2, c)];
 }
+constexpr float ROW = 613.0f, GAP = 12.0f, SMIN = 0.7f, SMAX = 1.3f;
 int order[3] = {0, 1, 2};                       /* (left to right: which column) */
+float scl[3] = {1.0f, 1.0f, 1.0f};              /* (each column's size) */
 bool orderLoaded = false;
 juce::File layoutFile() { return winsize::file("HYDRATE").getSiblingFile("layout.txt"); }
+/* a column's strip as built: the column, half the gaps beside it, the whole top row */
+juce::Rectangle<float> colBand(int c) { auto r = colRect(c); return {r.getX() - GAP * 0.5f, 0.0f, r.getWidth() + GAP, ROW}; }
+float rowX0() { return colBand(0).getX(); }
+float rowW() { return colBand(2).getRight() - rowX0(); }
+float baseW() { float w = 0; for (int c = 0; c < 3; c++) w += colBand(c).getWidth(); return w; }
 void loadOrder()
 {
     orderLoaded = true;
-    auto s = layoutFile().existsAsFile() ? layoutFile().loadFileAsString().trim() : juce::String();
+    auto t = juce::StringArray::fromTokens(layoutFile().existsAsFile() ? layoutFile().loadFileAsString().trim() : juce::String(), " ", "");
+    auto s = t.size() > 0 ? t[0] : juce::String();
     if (s.length() == 3 && s.containsChar('0') && s.containsChar('1') && s.containsChar('2'))
         for (int k = 0; k < 3; k++) order[k] = s[k] - '0';
+    if (t.size() == 4) {
+        float w = 0;
+        for (int c = 0; c < 3; c++) w += colBand(c).getWidth() * t[c + 1].getFloatValue();
+        bool ok = std::fabs(w - rowW()) < 4.0f;
+        for (int c = 0; c < 3; c++) ok &= t[c + 1].getFloatValue() >= SMIN - 0.001f && t[c + 1].getFloatValue() <= SMAX + 0.001f;
+        if (ok)
+            for (int c = 0; c < 3; c++) scl[c] = t[c + 1].getFloatValue();
+    }
 }
 void saveOrder()
 {
     layoutFile().getParentDirectory().createDirectory();
-    layoutFile().replaceWithText(juce::String(order[0]) + juce::String(order[1]) + juce::String(order[2]));
+    juce::String s = juce::String(order[0]) + juce::String(order[1]) + juce::String(order[2]);
+    for (int c = 0; c < 3; c++) s << " " << juce::String(scl[c], 4);
+    layoutFile().replaceWithText(s);
 }
+bool sized() { for (int c = 0; c < 3; c++) if (std::fabs(scl[c] - 1.0f) > 0.001f) return true; return false; }
 bool orderMoved()
 {
     if (!orderLoaded) loadOrder();
-    return order[0] != 0 || order[1] != 1 || order[2] != 2;
+    return order[0] != 0 || order[1] != 1 || order[2] != 2 || sized();
 }
-/* a column's shift (its place now less its first place) */
-float colShift(int c)
+/* column c to size s: the other two share what is left alike; false when that leaves them too small or too large */
+bool resize(int c, float s)
+{
+    s = juce::jlimit(SMIN, SMAX, s);
+    float rest = 0.0f;
+    for (int k = 0; k < 3; k++) if (k != c) rest += colBand(k).getWidth();
+    float o = (rowW() - colBand(c).getWidth() * s) / rest;
+    if (o < SMIN - 0.001f || o > SMAX + 0.001f)
+        return false;
+    for (int k = 0; k < 3; k++) scl[k] = k == c ? s : o;
+    return true;
+}
+float rowH() { float h = ROW; for (int c = 0; c < 3; c++) h = juce::jmax(h, ROW * scl[c]); return h; }
+/* regions: 0..2 the columns, 3 the bottom row, 4 the rest (the name, SETUP: never moved) */
+constexpr int NREG = 5;
+juce::Rectangle<float> regBuilt(int i)
+{
+    if (i < 3) return colBand(i);
+    if (i == 3) return {0.0f, ROW, (float)HydratePanel::W, (float)HydratePanel::H - ROW};
+    return {0.0f, 0.0f, rowX0(), ROW};
+}
+juce::AffineTransform regT(int i)
 {
     if (!orderLoaded) loadOrder();
-    float x = R_MAIN.getX();
-    for (int k = 0; k < 3; k++) {
-        if (order[k] == c) return x - colRect(c).getX();
-        x += colRect(order[k]).getWidth() + 12.0f;
+    if (i < 3) {
+        float x = rowX0();
+        for (int k = 0; k < 3 && order[k] != i; k++) x += colBand(order[k]).getWidth() * scl[order[k]];
+        auto b = colBand(i);
+        return juce::AffineTransform::translation(-b.getX(), 0.0f).scaled(scl[i]).translated(x, 0.0f);
     }
-    return 0.0f;
+    if (i == 3) {
+        float s = ((float)HydratePanel::H - rowH()) / ((float)HydratePanel::H - ROW);
+        return juce::AffineTransform::translation(-(float)HydratePanel::W * 0.5f, -ROW).scaled(s)
+            .translated((float)HydratePanel::W * 0.5f, rowH());
+    }
+    return {};
 }
-/* a column's strip at its first place: the column, half the gaps beside it, the whole top row */
-juce::Rectangle<float> colBand(int c) { auto r = colRect(c); return {r.getX() - 6.0f, 0.0f, r.getWidth() + 12.0f, 613.0f}; }
-juce::Rectangle<float> colNow(int c) { return colBand(c).translated(colShift(c), 0.0f); }
-/* where a point of the panel as built is shown now, and back */
-int colOf(juce::Point<float> builtAt)
+juce::Rectangle<float> regNow(int i) { return regBuilt(i).transformedBy(regT(i)); }
+int regOf(juce::Point<float> builtAt)
 {
-    for (int c = 0; c < 3; c++)
-        if (colBand(c).contains(builtAt)) return c;
-    return -1;
+    for (int i = 0; i < NREG; i++)
+        if (regBuilt(i).contains(builtAt)) return i;
+    return 4;
 }
+/* the columns now (for LAYOUT's marks and drags) */
+juce::Rectangle<float> colNow(int c) { return colRect(c).transformedBy(regT(c)); }
+/* where a point of the panel as built is shown now, and back (a place between the regions: nowhere) */
 juce::Point<float> toBuilt(juce::Point<float> shown)
 {
-    for (int c = 0; c < 3; c++)
-        if (colNow(c).contains(shown)) return shown.translated(-colShift(c), 0.0f);
-    return shown;
+    if (!orderMoved()) return shown;
+    for (int i = 0; i < NREG; i++)
+        if (regNow(i).contains(shown)) return shown.transformedBy(regT(i).inverted());
+    return {-9999.0f, -9999.0f};
 }
-float shownX(float x, float y)
+/* LAYOUT: a column's - (k 0) and + (k 1) */
+juce::Rectangle<float> sizeBtn(int c, int k)
 {
-    int c = colOf({x, y});
-    return c < 0 ? x : x + colShift(c);
+    auto r = colNow(c);
+    return juce::Rectangle<float>(0, 0, 34, 34).withCentre({r.getCentreX() + (k == 0 ? -52.0f : 52.0f), r.getBottom() - 38.0f});
 }
-juce::Rectangle<float> shownRect(juce::Rectangle<float> r)
-{
-    int c = colOf(r.getCentre());
-    return c < 0 ? r : r.translated(colShift(c), 0.0f);
-}
+juce::Point<float> shownPt(juce::Point<float> p) { return p.transformedBy(regT(regOf(p))); }
+juce::Rectangle<float> shownRect(juce::Rectangle<float> r) { return r.transformedBy(regT(regOf(r.getCentre()))); }
 }
 
 inline float scY(int r) { return SCY0 + SCDY * (float)r; }
@@ -662,7 +711,9 @@ void Panel::build()
     button({184, 254, 60, 24}, "SKIN", [this] {
         if (layoutMode) {                         /* (RESET: the first order) */
             order[0] = 0; order[1] = 1; order[2] = 2;
+            scl[0] = scl[1] = scl[2] = 1.0f;
             saveOrder();
+            relayout();
             repaint();
             return;
         }
@@ -719,13 +770,15 @@ void Panel::build()
     button({CR, 334, CW, 32}, juce::String::fromUTF8("\xe2\x96\xb6"), [this] { stepProgram(1); }, [] { return false; }, Lit::white, 13.0f);
     button({CL, 396, CW, 32}, "BROWSE", [this] {
         auto r = getScreenBounds();
-        programMenu(r.withSize(10, 10).translated((int)(shownX(282.0f, 430.0f) * getTransform().mat00), (int)(430 * getTransform().mat00)));
+        auto at = shownPt({282.0f, 430.0f});
+        programMenu(r.withSize(10, 10).translated((int)(at.x * getTransform().mat00), (int)(at.y * getTransform().mat00)));
     }, [] { return false; }, Lit::orange, 11.5f);
     button({CR, 396, CW, 32}, "SAVE", [this] { saveDialog(); }, [] { return false; }, Lit::orange, 11.5f);
     button({CL, 440, CW, 32}, "INIT", [this] {
         auto sc = getTransform().mat00;
         auto o = getScreenBounds().getTopLeft();
-        initMenu({o.x + (int)(shownX(282.0f, 472.0f) * sc), o.y + (int)(472 * sc), (int)(94 * sc), 2}, false);
+        auto at = shownRect({282.0f, 440.0f, 94.0f, 32.0f});
+        initMenu({o.x + (int)(at.getX() * sc), o.y + (int)(at.getBottom() * sc), (int)(at.getWidth() * sc), 2}, false);
     }, [] { return false; }, Lit::white, 11.5f);
     button({CR, 440, CW, 32}, "RANDOM", [this] {
         /* one press, one new sound; with SHIFT on a module page: only that module */
@@ -958,9 +1011,15 @@ void Panel::mouseDown(const juce::MouseEvent &ev)
     pressed = true;
     if (layoutMode && active < 0) {                      /* (LAYOUT: a column picked up) */
         pressed = false;
+        for (int c = 0; c < 3; c++)
+            for (int k = 0; k < 2; k++)
+                if (sizeBtn(c, k).expanded(4.0f).contains(ev.position)) {
+                    if (resize(c, scl[c] + (k == 0 ? -0.05f : 0.05f))) { saveOrder(); relayout(); }
+                    return;
+                }
         dragDx = 0.0f;
         for (int c = 0; c < 3; c++)
-            if (colRect(c).translated(colShift(c), 0.0f).contains(ev.position)) dragCol = c;
+            if (colNow(c).contains(ev.position)) dragCol = c;
         repaint();
         return;
     }
@@ -1004,8 +1063,9 @@ void Panel::mouseDown(const juce::MouseEvent &ev)
         touched = c.index;
         if (e.getN && e.param >= 0) {
             auto sc = getTransform().mat00;
-            auto r = getScreenBounds().getTopLeft() + juce::Point<int>((int)(shownRect(c.r).getX() * sc), (int)(c.r.getBottom() * sc));
-            menuFor(e, juce::Rectangle<int>(r.x, r.y, (int)(c.r.getWidth() * sc), 2));
+            auto cr = shownRect(c.r);
+            auto r = getScreenBounds().getTopLeft() + juce::Point<int>((int)(cr.getX() * sc), (int)(cr.getBottom() * sc));
+            menuFor(e, juce::Rectangle<int>(r.x, r.y, (int)(cr.getWidth() * sc), 2));
         } else if (e.press)
             e.press();
         break;
@@ -1047,7 +1107,7 @@ void Panel::mouseUp(const juce::MouseEvent &ev)
 {
     if (layoutMode && dragCol >= 0) {                    /* (dropped onto another column: the two swap) */
         for (int c = 0; c < 3; c++)
-            if (c != dragCol && colRect(c).translated(colShift(c), 0.0f).contains(ev.position)) {
+            if (c != dragCol && colNow(c).contains(ev.position)) {
                 int a = 0, b = 0;
                 for (int k = 0; k < 3; k++) {
                     if (order[k] == dragCol) a = k;
@@ -1055,8 +1115,7 @@ void Panel::mouseUp(const juce::MouseEvent &ev)
                 }
                 std::swap(order[a], order[b]);
                 saveOrder();
-                background = juce::Image();
-                zoomCache = {};
+                relayout();
             }
         dragCol = -1;
         dragDx = 0.0f;
@@ -1123,7 +1182,7 @@ void Panel::mouseMove(const juce::MouseEvent &ev)
 {
     if (layoutMode && ctlAt(ev.position) < 0) {
         bool on = false;
-        for (int c = 0; c < 3; c++) on |= colRect(c).translated(colShift(c), 0.0f).contains(ev.position);
+        for (int c = 0; c < 3; c++) on |= colNow(c).contains(ev.position);
         setMouseCursor(on ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
         return;
     }
@@ -1141,6 +1200,15 @@ void Panel::setZoom(juce::Rectangle<float> r, float relative)
 
 void Panel::mouseWheelMove(const juce::MouseEvent &ev, const juce::MouseWheelDetails &w)
 {
+    if (layoutMode) {                                    /* (LAYOUT: the column's size) */
+        float d = (w.deltaY != 0.0f ? w.deltaY : w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
+        for (int c = 0; c < 3 && d != 0.0f; c++)
+            if (colNow(c).contains(ev.position) && resize(c, scl[c] + (d > 0.0f ? 0.05f : -0.05f))) {
+                saveOrder();
+                relayout();
+            }
+        return;
+    }
     int i = ctlAt(ev.position);
     if (i < 0)
         return;
@@ -1764,49 +1832,80 @@ void Panel::paint(juce::Graphics &g)
 {
     using namespace juce;
     if (!orderMoved() && !layoutMode) {
+        fixedDensity = 0.0f;
         paintAll(g);
         return;
     }
-    {                                                    /* (outside the top row's columns) */
-        Graphics::ScopedSaveState s(g);
-        for (int c = 0; c < 3; c++)
-            g.excludeClipRegion(colNow(c).getSmallestIntegerContainer());
-        paintAll(g);
+    /* every region drawn at the window's density (one picture of the panel for all; no new one per region) */
+    fixedDensity = g.getInternalContext().getPhysicalPixelScaleFactor();
+    {                                                    /* (between the regions: the bare panel) */
+        float d = fixedDensity;
+        if (plain.isNull() || std::fabs(d - plainScale) > 0.01f) {
+            plainScale = d;
+            plain = Image(Image::RGB, jmax(1, (int)std::ceil(W * d)), jmax(1, (int)std::ceil(H * d)), false);
+            Graphics pg(plain);
+            pg.addTransform(AffineTransform::scale(d));
+            drawPanel(pg, Rectangle<float>(0, 0, (float)W, (float)H), d);
+            drawMetal(pg, Rectangle<float>(0, 0, (float)W, (float)H), d);
+        }
+        g.drawImage(plain, Rectangle<float>(0, 0, (float)W, (float)H), RectanglePlacement::stretchToFit);
     }
-    for (int c = 0; c < 3; c++) {                        /* (each column at its place now) */
-        if (c == dragCol)
+    for (int i = 0; i < NREG; i++) {                     /* (each region at its place and size now) */
+        if (i == dragCol)
             continue;
         Graphics::ScopedSaveState s(g);
-        g.reduceClipRegion(colNow(c).getSmallestIntegerContainer());
-        g.addTransform(AffineTransform::translation(colShift(c), 0.0f));
+        g.reduceClipRegion(regNow(i).getSmallestIntegerContainer());
+        g.addTransform(regT(i));
+        g.reduceClipRegion(regBuilt(i).getSmallestIntegerContainer());
         paintAll(g);
     }
-    if (!layoutMode)
+    if (!layoutMode) {
+        fixedDensity = 0.0f;
         return;
-    /* LAYOUT: the columns marked, the one dragged under the mouse */
+    }
+    /* LAYOUT: the columns marked, each with its size; the one dragged under the mouse */
     g.setColour(Colour(0x99000000));
-    g.fillRect(Rectangle<float>(0, 0, (float)W, (float)H).withTrimmedTop(613.0f));
+    g.fillRect(Rectangle<float>(0, 0, (float)W, (float)H).withTrimmedTop(rowH()));
     for (int c = 0; c < 3; c++) {
-        auto r = colRect(c).translated(colShift(c), 0.0f);
+        auto r = colNow(c);
         g.setColour(col::orangeLit.withAlpha(c == dragCol ? 0.25f : 0.9f));
         g.drawRoundedRectangle(r.reduced(2.0f), 6.0f, 3.0f);
+        if (c == dragCol)
+            continue;
+        auto pill = sizeBtn(c, 0).getUnion(sizeBtn(c, 1)).expanded(6.0f);   /* (- 100% +, on a plate of its own) */
+        g.setColour(Colour(0xf0101012));
+        g.fillRoundedRectangle(pill, pill.getHeight() * 0.5f);
+        g.setColour(col::orangeLit.withAlpha(0.6f));
+        g.drawRoundedRectangle(pill, pill.getHeight() * 0.5f, 1.5f);
+        for (int k = 0; k < 2; k++) {                    /* (- and +) */
+            auto b = sizeBtn(c, k);
+            g.setColour(Colour(0xf0101012));
+            g.fillEllipse(b);
+            g.setColour(col::orangeLit);
+            g.drawEllipse(b, 2.0f);
+            g.drawLine(b.getCentreX() - 7, b.getCentreY(), b.getCentreX() + 7, b.getCentreY(), 2.6f);
+            if (k == 1)
+                g.drawLine(b.getCentreX(), b.getCentreY() - 7, b.getCentreX(), b.getCentreY() + 7, 2.6f);
+        }
+        g.setFont(font(Face::heavy, 15.0f).withExtraKerningFactor(0.1f));
+        g.drawText(String(roundToInt(scl[c] * 100.0f)) + "%", pill.withSizeKeepingCentre(60, 20), Justification::centred);
     }
     if (dragCol >= 0) {
-        auto r = colRect(dragCol).translated(colShift(dragCol), 0.0f);
+        auto r = colNow(dragCol).translated(dragDx, 0.0f);
         Graphics::ScopedSaveState s(g);
-        g.reduceClipRegion(r.translated(dragDx, 0.0f).getSmallestIntegerContainer());
-        g.addTransform(AffineTransform::translation(colShift(dragCol) + dragDx, 0.0f));
+        g.reduceClipRegion(r.getSmallestIntegerContainer());
+        g.addTransform(regT(dragCol).translated(dragDx, 0.0f));
         g.beginTransparencyLayer(0.85f);
         paintAll(g);
         g.endTransparencyLayer();
     }
     if (dragCol >= 0) {
-        auto r = colRect(dragCol).translated(colShift(dragCol) + dragDx, 0.0f);
+        auto r = colNow(dragCol).translated(dragDx, 0.0f);
         g.setColour(col::orangeLit);
         g.drawRoundedRectangle(r.reduced(2.0f), 6.0f, 3.0f);
     }
     {
-        auto plate = Rectangle<float>(0, 0, 760, 92).withCentre({W * 0.5f, 822.0f});
+        auto plate = Rectangle<float>(0, 0, 760, 92).withCentre({W * 0.5f, rowH() + 209.0f});
         g.setColour(Colour(0xf0101012));
         g.fillRoundedRectangle(plate, 10.0f);
         g.setColour(col::orangeLit.withAlpha(0.6f));
@@ -1814,9 +1913,19 @@ void Panel::paint(juce::Graphics &g)
     }
     g.setColour(col::orangeLit);
     g.setFont(font(Face::heavy, 22.0f).withExtraKerningFactor(0.14f));
-    g.drawText("DRAG A SECTION ONTO ANOTHER TO SWAP THEM", Rectangle<float>(0, 790, (float)W, 34), Justification::centred);
+    g.drawText("DRAG A SECTION ONTO ANOTHER TO SWAP THEM", Rectangle<float>(0, rowH() + 177.0f, (float)W, 34), Justification::centred);
     g.setFont(font(Face::label, 15.0f).withExtraKerningFactor(0.14f));
-    g.drawText("RESET: THE FIRST ORDER  -  LAYOUT AGAIN: DONE", Rectangle<float>(0, 830, (float)W, 24), Justification::centred);
+    g.drawText("+ / - OR THE MOUSE WHEEL: A SECTION'S SIZE  -  RESET: THE FIRST LAYOUT  -  LAYOUT AGAIN: DONE",
+               Rectangle<float>(0, rowH() + 217.0f, (float)W, 24), Justification::centred);
+    fixedDensity = 0.0f;
+}
+
+void Panel::relayout()
+{
+    background = juce::Image();
+    zoomCache = {};
+    if (onRelayout) onRelayout();
+    repaint();
 }
 
 void Panel::setLayoutMode(bool on)
@@ -1832,7 +1941,7 @@ void Panel::setLayoutMode(bool on)
 void Panel::paintAll(juce::Graphics &g)
 {
     using namespace juce;
-    float density = g.getInternalContext().getPhysicalPixelScaleFactor();
+    float density = fixedDensity > 0.0f ? fixedDensity : g.getInternalContext().getPhysicalPixelScaleFactor();
     /* the whole panel's picture at the window's size (zoomed: at the size without the zoom, the shown section gets a
      * sharp picture of its own below; the whole panel at the zoom's size would be hundreds of megabytes) */
     float full = zoomR.isEmpty() ? density : density / zoomRel;
@@ -1846,8 +1955,9 @@ void Panel::paintAll(juce::Graphics &g)
     g.setOpacity(1.0f);
     g.drawImage(background, Rectangle<float>(0, 0, (float)W, (float)H), RectanglePlacement::stretchToFit);
     auto zoomB = zoomR;                                  /* (the zoomed section where the panel was built) */
-    for (int c = 0; c < 3; c++)
-        if (colNow(c).contains(zoomR.getCentre())) zoomB = zoomR.translated(-colShift(c), 0.0f);
+    if (orderMoved())
+        for (int i = 0; i < NREG; i++)
+            if (regNow(i).contains(zoomR.getCentre())) { zoomB = zoomR.transformedBy(regT(i).inverted()); break; }
     if (!zoomR.isEmpty() && !moving && density > bgScale * 1.02f) {
         if (!zoomCache.isValid() || std::fabs(density - zoomScale) > 0.02f) {
             zoomScale = density;

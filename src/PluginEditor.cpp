@@ -1943,6 +1943,7 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     addChildComponent(cpanel);
     cpanel.setBounds(0, 0, HydratePanel::W, HydratePanel::H);
     cpanel.onSection = [this](int i) { zoomTo(i); };
+    cpanel.onRelayout = [this] { if (zoomed >= 0) zoomTo(zoomed); };   /* (a section moved or sized: the whole panel) */
     panel.onSkin = cpanel.onSkin = [this] { showSkin(); };
     showSkin();
     setWantsKeyboardFocus(true);

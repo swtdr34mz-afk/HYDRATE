@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- ACID skin, LAYOUT: every top section now has its own size - use + / - or the mouse wheel on a section to make it bigger or smaller (e.g. MASTER CONTROL with the big display up to 130%), the other two make room and the bottom row moves down to fit; your layout is kept for every instance, RESET brings back the first one
 
 ## 2.5.0
 - A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - Durst Dawn (pad), Brass Monument (poly) and Abyss Bass (bass). DURST is an instrument to learn, not a preset dispenser
