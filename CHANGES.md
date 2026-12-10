@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Arp RATCHET works right away: CHANCE now starts at 100 % (before 0 %, so RATCHET alone did nothing). Saved sounds stay as they are.
 
 ## 2.5.1
 - ACID skin, LAYOUT: every top section now has its own size - use + / - or the mouse wheel on a section to make it bigger or smaller (e.g. MASTER CONTROL with the big display up to 130%), the other two make room and the bottom row moves down to fit; your layout is kept for every instance, RESET brings back the first one

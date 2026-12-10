@@ -355,7 +355,7 @@ static std::vector<ParamDef> build()
     b.at(P_AR_LEN, "arp_length", "Arp Length", "Length", 0, 32, 0, K_INT, 1.0f);
     b.at(P_AR_PHRASE, "arp_phrase", "Arp Phrase", "Phrase", 1, 64, 1, K_INT, 1.0f);
     b.ch(P_AR_RATCHET, "arp_ratchet", "Arp Ratchet", "Ratchet", 4, 0, RATCHET);
-    b.at(P_AR_CHANCE, "arp_chance", "Arp Chance", "Chance", 0, 100, 0, K_PCT, 1.0f);
+    b.at(P_AR_CHANCE, "arp_chance", "Arp Chance", "Chance", 0, 100, 100, K_PCT, 1.0f);
     b.at(P_AR_OFFSET, "arp_offset", "Arp Step Offset", "StpOfset", -32, 32, 0, K_INT, 1.0f);
     b.onoff(P_AR_CLKLOCK, "arp_clklock", "Arp Clock Lock", "ClkLock", 1);
     /* MACROS */

@@ -156,7 +156,7 @@ settings are on the FILTER 1 and FILTER 2 pages (MODULES).
 |---|---|
 | **TEMPO** | The arpeggiator's tempo, when HOST SYNC is off. |
 | **RATCHET** | Repeats each step 1, 2, 4 or 8 times. |
-| **CHANCE** | How likely a step is to ratchet (with RATCHET above 1). |
+| **CHANCE** | How likely a step is to ratchet (with RATCHET above 1). Starts at 100 %: every step ratchets; turn it down for random rolls. |
 | **GATE** | How long each note is held. |
 | **MODE** | Up, Down, Up/Dn, Up & Dn, Order, Random, Chord or Phrase (64 phrases). |
 | **OCTAVE** | How many octaves the arpeggio covers (1–6). |
