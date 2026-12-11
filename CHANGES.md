@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fixed: the arpeggiator under a DAW cycle loop (Cubase locators): when the playhead jumps back to the loop's start, the arp goes on instead of stopping on one held note
 
 ## 2.5.10
 - Your own files (presets, settings) now live together in one main folder, Documents/swtdr34mz/<plugin>, instead of a folder per plugin directly in Documents. An existing folder moves in by itself on the first start. <!-- no-announce -->

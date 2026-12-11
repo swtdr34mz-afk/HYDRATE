@@ -262,6 +262,34 @@ int main()
             Res r = chord(p, 48000, 8, 1.2f);
             CHECK(r.finite && r.peak < 8.0f && r.rms > 1e-4f, "arp mode %d oct %d: rms %.5f", am, om, r.rms);
         }
+    /* the arp under a host cycle loop: when the host jumps back to the loop's start the arp goes on stepping */
+    {
+        Engine e;
+        e.prepare(48000);
+        e.setVoices(8);
+        Patch q;
+        patchInit(q);
+        q.v[P_AR_ON] = 1;
+        e.setPatch(q);
+        std::vector<float> L(256), R(256);
+        double ppq = 0.0;
+        const double step = 256.0 / 48000.0 * 2.0;   /* 120 BPM */
+        e.noteOn(60, 0.8f);
+        e.noteOn(64, 0.8f);
+        int changes = 0, last = -2;
+        for (int b = 0; b < 48000 * 6 / 256; b++) {
+            if (ppq >= 4.0)
+                ppq -= 4.0;                           /* a one-bar cycle */
+            e.host(true, ppq, 120.0, true);
+            e.render(L.data(), R.data(), 256);
+            ppq += step;
+            if (b > 48000 * 3 / 256 && e.arpStepShown() != last) {   /* (after the loop has jumped back at least once) */
+                changes++;
+                last = e.arpStepShown();
+            }
+        }
+        CHECK(changes >= 4, "arp under a cycle loop: only %d steps after the jump back", changes);
+    }
     /* LOW SPLIT: a bass voice of its own below the split, the chord above; VOICE SPREAD on top */
     for (int nv : {8, 16})
         for (int poly : {(int)PO_POLY, (int)PO_MONO, (int)PO_UNI}) {
