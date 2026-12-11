@@ -56,7 +56,10 @@ if(HYDRATE_PLUGIN)
         COPY_PLUGIN_AFTER_BUILD FALSE
         VST3_CATEGORIES Instrument Synth
         AU_MAIN_TYPE kAudioUnitType_MusicDevice
-        MICROPHONE_PERMISSION_ENABLED FALSE)
+        MICROPHONE_PERMISSION_ENABLED FALSE
+    # the standalone's Audio/MIDI settings have a "Bluetooth MIDI" button; without this text macOS kills the app
+    BLUETOOTH_PERMISSION_ENABLED TRUE
+    BLUETOOTH_PERMISSION_TEXT "DURST uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
     target_sources(Hydrate PRIVATE swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/ClassicPanel.cpp src/ui/Look.cpp src/ui/Lcd.cpp ${HYDRATE_DSP})
     target_include_directories(Hydrate PRIVATE dsp src swtd-remote)
     target_compile_definitions(Hydrate PUBLIC
