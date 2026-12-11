@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.5
 - Lighter on the CPU while playing: the panel now redraws only the displays and LEDs that move instead of the whole window <!-- no-announce -->
 
 ## 2.5.4
