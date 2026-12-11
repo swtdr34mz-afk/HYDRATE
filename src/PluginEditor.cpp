@@ -824,7 +824,7 @@ void Panel::timerCallback()
     if (proc.voicesNow.load() > 0 || proc.scopeCopy(0) != 0.0f)
         live += proc.scopeCopy(100) * 1000.0 + proc.scopeCopy(300);
     for (int l = 0; l < 5; l++)
-        live += proc.lfoNow[l].load() * 0.3;
+        live += proc.lfoNow[l].load() * 0.3 + proc.lfoPh[l].load() * 0.07 + proc.envPos[l].load() * 0.011;
     if (proc.patchName().length() > 17)                          /* (a long name scrolls) */
         live += (double)(juce::Time::getMillisecondCounter() / 260u);
     if (!steelSkin() && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
@@ -1592,6 +1592,7 @@ void Panel::paintMainDisplay(juce::Graphics &g)
     const int envI = module >= M_ENV1 && module < M_ENV1 + 5 ? module - M_ENV1 : -1;
     const int lfoI = module >= M_LFO1 && module < M_LFO1 + 5 ? module - M_LFO1 : -1;
     const bool shapeView = envI >= 0 || lfoI >= 0;
+    float markX = -1.0f;
     if (oscView) {
         int o = module - M_OSC1;
         const WaveBank &W = WaveBank::get();
@@ -1630,6 +1631,8 @@ void Panel::paintMainDisplay(juce::Graphics &g)
             for (float v : shape::envelope(envI, val, nrm)) ys.push_back(v * 2.0f - 1.0f);
         else
             ys = shape::lfo(lfoI, val, nrm);
+        /* LIVE: where the newest voice (or a free LFO) is right now */
+        markX = envI >= 0 ? shape::envelopeX(envI, proc.envPos[envI].load(), nrm) : shape::lfoX(lfoI, proc.lfoPh[lfoI].load(), nrm);
     } else {
         /* the output's spectrum: 19 bands from 50 Hz to 16 kHz (Goertzel over the last 512 samples, Hann window) */
         const int NB = 19;
@@ -1656,6 +1659,22 @@ void Panel::paintMainDisplay(juce::Graphics &g)
             int i = juce::jlimit(0, (int)ys.size() - 1, (int)f);
             return ys[(size_t)i] * 0.9f;
         });
+        if (markX >= 0.0f) {
+            /* the playhead: a faint column and a bright point on the curve, on the display's own dot grid */
+            const float dot = 3.0f;
+            int cols = juce::jmax(2, (int)(wv.getWidth() / dot)), rows = juce::jmax(3, (int)(wv.getHeight() / dot));
+            int c = juce::jlimit(0, cols - 1, (int)std::lround(markX * (float)(cols - 1)));
+            float v = juce::jlimit(-1.0f, 1.0f, ys[(size_t)juce::jlimit(0, (int)ys.size() - 1, (int)(markX * (float)(ys.size() - 1)))] * 0.9f);
+            int row = juce::jlimit(0, rows - 1, (int)std::lround((1.0f - (v + 1.0f) * 0.5f) * (float)(rows - 1)));
+            float x = wv.getX() + (float)c * dot;
+            g.setColour(lcd::lit.withAlpha(0.22f));
+            for (int k = 0; k < rows; k++)
+                g.fillRect(x, wv.getY() + (float)k * dot, dot * 0.8f, dot * 0.8f);
+            g.setColour(lcd::glow.withAlpha(0.45f));
+            g.fillEllipse(x - dot * 1.6f, wv.getY() + (float)row * dot - dot * 1.6f, dot * 4.0f, dot * 4.0f);
+            g.setColour(lcd::lit);
+            g.fillRect(x - dot, wv.getY() + (float)(row - 1) * dot, dot * 2.8f, dot * 2.8f);
+        }
     }
     /* the name: scrolls along when it is longer than the display, as a player's title does */
     {

@@ -80,6 +80,9 @@ public:
     float voiceLevel(int v) const { return v >= 0 && v < MAXV ? V[v].shown : 0.0f; }
     float lfoShown(int l) const { return lfoShow[l]; }
     float envShown(int e) const { return envShow[e]; }
+    /* where the newest voice is in its envelope (stage ES_* + 0..1 in it, 0 idle) and the LFO's phase 0..1 */
+    float envPosShown(int e) const { return envPosShow[e]; }
+    float lfoPhShown(int l) const { return lfoPhShow[l]; }
     float bpmNow() const { return bpm; }
     bool beatLed() const { return beatPos - std::floor(beatPos) < 0.5; }
     int arpStepShown() const { return arpShown; }
@@ -215,7 +218,7 @@ private:
     /* global LFOs (TrigSync Single / Off), vibrato */
     Lfo glfo[5];
     float vibPh = 0.0f;
-    float lfoShow[5] = {}, envShow[5] = {}, oscShow[3] = {};
+    float lfoShow[5] = {}, envShow[5] = {}, oscShow[3] = {}, envPosShow[5] = {}, lfoPhShow[5] = {};
 
     /* clock */
     bool hostPlaying = false, hostSync = true;

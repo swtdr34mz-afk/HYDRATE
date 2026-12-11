@@ -497,6 +497,8 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
     for (int k = 0; k < 5; k++) {
         lfoNow[k].store(engine.lfoShown(k), std::memory_order_relaxed);
         envNow[k].store(engine.envShown(k), std::memory_order_relaxed);
+        envPos[k].store(engine.envPosShown(k), std::memory_order_relaxed);
+        lfoPh[k].store(engine.lfoPhShown(k), std::memory_order_relaxed);
     }
     bpmNow.store(engine.bpmNow(), std::memory_order_relaxed);
     beatNow.store(engine.beatLed(), std::memory_order_relaxed);

@@ -8,6 +8,9 @@ Discord post follow.
 
 ## Unreleased
 
+- ENV pages: the envelope picture now draws the attack, decay and release curves as they sound, and a longer stage no longer squeezes the others (time scale in three zoom steps)
+- ENV and LFO pages: a live playhead shows where the newest voice (or a free-running LFO) is right now
+
 ## 2.5.8
 - OSC 1-3 pages: moving a knob after the oscillators (cutoff, resonance, drive, amp, FX ...) now shows the live output in the display for a moment, so the change is visible while you play (reported on Discord)
 

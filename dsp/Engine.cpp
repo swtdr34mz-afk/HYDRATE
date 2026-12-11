@@ -1928,10 +1928,15 @@ void Engine::chunk()
         modulate(ghost);
         gval = ghost.val;
     }
-    for (int l = 0; l < 5; l++)
-        lfoShow[l] = (int)gval[pLfo(l, LF_TRIG)] == TS_POLY ? (newest >= 0 ? V[newest].lfo[l].out : 0.0f) : glfo[l].out;
-    for (int e = 0; e < 5; e++)
+    for (int l = 0; l < 5; l++) {
+        const bool poly = (int)gval[pLfo(l, LF_TRIG)] == TS_POLY;
+        lfoShow[l] = poly ? (newest >= 0 ? V[newest].lfo[l].out : 0.0f) : glfo[l].out;
+        lfoPhShow[l] = poly ? (newest >= 0 ? V[newest].lfo[l].ph : -1.0f) : glfo[l].ph;
+    }
+    for (int e = 0; e < 5; e++) {
         envShow[e] = newest >= 0 ? V[newest].env[e].v : 0.0f;
+        envPosShow[e] = newest >= 0 && V[newest].env[e].st != ES_IDLE ? (float)V[newest].env[e].st + clampf(V[newest].env[e].t, 0.0f, 0.999f) : 0.0f;
+    }
     for (int o = 0; o < 3; o++)
         oscShow[o] = newest >= 0 ? V[newest].oo[o] : 0.0f;
     /* warm mode, the effects */

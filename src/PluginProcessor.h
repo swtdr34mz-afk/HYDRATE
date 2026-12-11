@@ -70,7 +70,7 @@ public:
 
     /* what the engine shows */
     std::atomic<float> voiceLevel[hy::MAXV] = {};
-    std::atomic<float> lfoNow[5] = {}, envNow[5] = {};
+    std::atomic<float> lfoNow[5] = {}, envNow[5] = {}, envPos[5] = {}, lfoPh[5] = {};
     std::atomic<float> bpmNow{120.0f};
     std::atomic<bool> beatNow{false};
     std::atomic<int> arpStep{-1};

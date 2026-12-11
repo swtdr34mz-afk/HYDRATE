@@ -957,7 +957,7 @@ void Panel::timerCallback()
     if (proc.voicesNow.load() > 0 || proc.scopeCopy(0) != 0.0f)
         live += proc.scopeCopy(100) * 1000.0 + proc.scopeCopy(300);
     for (int l = 0; l < 5; l++)
-        live += proc.lfoNow[l].load() * 0.3;
+        live += proc.lfoNow[l].load() * 0.3 + proc.lfoPh[l].load() * 0.07 + proc.envPos[l].load() * 0.011;
     /* only what moves by itself (voices, arp, scope, LFOs): just those places, not the whole panel */
     if (s != sig) {
         sig = s;
@@ -1739,6 +1739,8 @@ void Panel::paintMainDisplay(juce::Graphics &g)
     /* the wave: the oscillator's when an oscillator page is open, else the output's scope */
     auto wv = Rectangle<float>(r.getX() + 6, r.getY() + 22, r.getWidth() - 12, 62);
     Path p;
+    juce::Point<float> markP;
+    bool hasMark = false;
     bool oscView = module >= M_OSC1 && module <= M_OSC3 &&
                    !(juce::Time::getMillisecondCounter() < scopeUntil && proc.voicesNow.load() > 0);
     /* an ENV or LFO page: the shape its settings make */
@@ -1786,6 +1788,14 @@ void Panel::paintMainDisplay(juce::Graphics &g)
             float px = wv.getX() + (float)i / 128.0f * wv.getWidth(), py = wv.getCentreY() - y * wv.getHeight() * 0.45f;
             if (i == 0) p.startNewSubPath(px, py); else p.lineTo(px, py);
         }
+        /* LIVE: where the newest voice (or a free LFO) is right now */
+        float mx = envI >= 0 ? shape::envelopeX(envI, proc.envPos[envI].load(), nrm) : shape::lfoX(lfoI, proc.lfoPh[lfoI].load(), nrm);
+        if (mx >= 0.0f) {
+            int i = juce::jlimit(0, 128, (int)std::lround(mx * 128.0f));
+            float y = envI >= 0 ? ys[(size_t)i] * 2.0f - 1.0f : ys[(size_t)i];
+            markP = {wv.getX() + mx * wv.getWidth(), wv.getCentreY() - y * wv.getHeight() * 0.45f};
+            hasMark = true;
+        }
     } else {
         /* the scope: a cycle found at a rising zero crossing */
         int start = 0;
@@ -1804,6 +1814,15 @@ void Panel::paintMainDisplay(juce::Graphics &g)
     g.strokePath(p, PathStrokeType(3.0f));
     g.setColour(Colour(0xffbfe4ff));
     g.strokePath(p, PathStrokeType(1.3f));
+    if (hasMark) {
+        /* the playhead: a faint line through the picture and a glowing point on the curve */
+        g.setColour(col::blueLit.withAlpha(0.22f));
+        g.drawVerticalLine((int)markP.x, wv.getY() + 14.0f, wv.getBottom());
+        g.setColour(col::blueLit.withAlpha(0.45f));
+        g.fillEllipse(markP.x - 5.0f, markP.y - 5.0f, 10.0f, 10.0f);
+        g.setColour(Colour(0xffe8f6ff));
+        g.fillEllipse(markP.x - 2.5f, markP.y - 2.5f, 5.0f, 5.0f);
+    }
     g.setFont(font(Face::mono, 14.0f));
     g.setColour(col::oled);
     g.drawFittedText(proc.patchName(), Rectangle<int>((int)r.getX() + 4, (int)r.getBottom() - 24, (int)r.getWidth() - 8, 18), Justification::centred, 1, 0.7f);
