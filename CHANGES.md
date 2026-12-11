@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 2.5.9
 - ENV pages: the envelope picture now draws the attack, decay and release curves as they sound, and a longer stage no longer squeezes the others (time scale in three zoom steps)
 - ENV and LFO pages: a live playhead shows where the newest voice (or a free-running LFO) is right now
 
