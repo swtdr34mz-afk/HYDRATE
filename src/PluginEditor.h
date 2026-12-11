@@ -13,6 +13,7 @@
  * a click on a display field opens its list (waves, sources, destinations, types). */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SwtdWelcome.h"
 #include "ui/Look.h"

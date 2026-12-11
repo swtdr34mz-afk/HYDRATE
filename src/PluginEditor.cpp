@@ -1990,6 +1990,7 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     s = juce::jlimit(0.4, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    help.withManual(kManual, juce::String::fromUTF8("DURST"));
     addAndMakeVisible(help);
     help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
