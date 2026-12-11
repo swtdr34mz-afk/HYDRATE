@@ -102,7 +102,8 @@ private:
     juce::Rectangle<float> zoomR;
     float zoomRel = 1.0f, zoomScale = 0.0f;
     juce::Image zoomCache;
-    double sig = 0.0;
+    double sig = 0.0, liveSig = 0.0;
+    void repaintLive();
     std::vector<double> taps;
     int encAcc = 0;
 

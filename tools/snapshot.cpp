@@ -4,6 +4,8 @@
  *   HydrateShot out.png [scale] [patch] [module] [page]
  *   HydrateShot --patchtest      SAVE a patch, load it again (another instance), and through the host's state
  *   HydrateShot --clicktest      right clicks on controls must change no value; a left click must */
+#include <functional>
+#include <typeinfo>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Presets.h"
@@ -17,6 +19,39 @@ int main(int argc, char **argv)
     juce::String out = argc > 1 ? argv[1] : "shot.png";
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
     int prog = argc > 3 ? std::atoi(argv[3]) : 0;
+    if (out == "--perftest") {               /* GUI cost: a whole frame, and every control on its own */
+        HydrateProcessor a;
+        std::unique_ptr<juce::AudioProcessorEditor> e(a.createEditor());
+        e->setSize(HydratePanel::W, HydratePanel::H);
+        juce::Image img(juce::Image::ARGB, e->getWidth(), e->getHeight(), true);
+        auto t = [] { return juce::Time::getMillisecondCounterHiRes(); };
+        double t0 = t(); { juce::Graphics g(img); e->paintEntireComponent(g, true); } double cold = t() - t0;
+        t0 = t(); for (int i = 0; i < 20; i++) { juce::Graphics g(img); e->paintEntireComponent(g, true); } double warm = (t() - t0) / 20;
+        { /* a frame while only the displays and LEDs move: the display's area alone */
+            auto *pn = e->getChildComponent(0);
+            for (auto *ch : e->getChildren()) if (ch->isVisible() && ch->getWidth() > 1000) pn = ch;
+            double s0 = t();
+            for (int i = 0; i < 20; i++) { juce::Graphics g(img); g.reduceClipRegion(348, 252, 664, 226); pn->paintEntireComponent(g, true); }
+            std::printf("display-only frame %.2f ms\n", (t() - s0) / 20);
+        }
+        std::vector<std::pair<double, juce::String>> c;
+        std::function<void(juce::Component *)> walk = [&](juce::Component *p) {
+            for (auto *ch : p->getChildren()) {
+                if (!ch->isVisible() || ch->getWidth() < 4) continue;
+                if (ch->getNumChildComponents() == 0) {
+                    juce::Image im(juce::Image::ARGB, ch->getWidth(), ch->getHeight(), true);
+                    double s0 = t(); for (int i = 0; i < 10; i++) { juce::Graphics g(im); ch->paintEntireComponent(g, true); }
+                    c.push_back({ (t() - s0) / 10, juce::String(typeid(*ch).name()) + " " + ch->getName() + " " + juce::String(ch->getWidth()) + "x" + juce::String(ch->getHeight()) });
+                } else walk(ch);
+            }
+        };
+        walk(e.get());
+        std::sort(c.begin(), c.end(), [](auto &x, auto &y) { return x.first > y.first; });
+        double sum = 0; for (auto &x : c) sum += x.first;
+        std::printf("frame cold %.1f ms, warm %.1f ms; %d controls, all together %.1f ms\n", cold, warm, (int)c.size(), sum);
+        for (int i = 0; i < 8 && i < (int)c.size(); i++) std::printf("  %.2f ms  %s\n", c[i].first, c[i].second.toRawUTF8());
+        return 0;
+    }
     if (out == "--sizetest") {               /* the window opens as it was left */
         HydrateProcessor a;
         a.uiScale = 0.9f;
