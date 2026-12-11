@@ -295,7 +295,7 @@ void HydrateProcessor::loadUserPatches()
     juce::StringArray names;
     userCategories.clear();
     /* the player's own (every subfolder a category: Bass, Pads ...), the second folder's, the old bank (Legacy) last */
-    auto all = swtd::presets::scan(patchFolder(), "*.hydrate");
+    auto all = swtd::presets::scan(patchFolder(), "*.hydrate", {"HYDRATE"});
     auto loose = (int)std::count_if(all.begin(), all.end(), [](auto &e) { return e.category.isEmpty(); });
     auto second = patchFolder2().findChildFiles(juce::File::findFiles, false, "*.hydrate");
     second.sort();
