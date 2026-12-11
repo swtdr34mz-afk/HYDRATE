@@ -805,22 +805,44 @@ void Panel::timerCallback()
         if (es[i].text2)
             s += (double)es[i].text2().hashCode() * 1e-9 * (double)(i + 3);
     }
+    double live = 0.0;
     for (int v = 0; v < MAXV; v++)
-        s += std::floor(proc.voiceLevel[v].load() * 12.0f) * (double)(v + 1) * 0.11;
-    s += (double)proc.arpStep.load() * 0.013;
+        live += std::floor(proc.voiceLevel[v].load() * 12.0f) * (double)(v + 1) * 0.11;
+    live += (double)proc.arpStep.load() * 0.013;
     s += (double)proc.patchName().hashCode() * 1e-7;
     if (proc.voicesNow.load() > 0 || proc.scopeCopy(0) != 0.0f)
-        s += proc.scopeCopy(100) * 1000.0 + proc.scopeCopy(300);
+        live += proc.scopeCopy(100) * 1000.0 + proc.scopeCopy(300);
     for (int l = 0; l < 5; l++)
-        s += proc.lfoNow[l].load() * 0.3;
+        live += proc.lfoNow[l].load() * 0.3;
     if (proc.patchName().length() > 17)                          /* (a long name scrolls) */
-        s += (double)(juce::Time::getMillisecondCounter() / 260u);
+        live += (double)(juce::Time::getMillisecondCounter() / 260u);
     if (!steelSkin() && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
-        s += juce::Time::getMillisecondCounterHiRes();
+        live += juce::Time::getMillisecondCounterHiRes();
+    /* only what moves by itself (voices, arp, scope, LFOs): just those places, not the whole panel */
     if (s != sig) {
         sig = s;
+        liveSig = live;
         repaint();
+    } else if (live != liveSig) {
+        liveSig = live;
+        repaintLive();
     }
+}
+
+void Panel::repaintLive()
+{
+    if (!zoomR.isEmpty()) {
+        repaint();
+        return;
+    }
+    static const juce::Rectangle<float> L[] = {
+        R_DISP.expanded(6.0f), R_SMALL.expanded(6.0f), R_MAIN.expanded(6.0f), R_FDISP.expanded(6.0f),
+        {1206.0f, 110.0f, 104.0f, 40.0f},
+        {R_ARP.getX() + 18.0f, 642.0f, 350.0f, 24.0f}};
+    for (auto &r : L)
+        repaint(r.getSmallestIntegerContainer());
+    if (!steelSkin())                                    /* (the water moves along the bottom) */
+        repaint(0, H - 360, W, 360);
 }
 
 int Panel::ctlAt(juce::Point<float> p) const
@@ -1781,6 +1803,8 @@ void Panel::paint(juce::Graphics &g)
     paintWater(g);
     auto es = entries();
     for (const auto &c : ctls) {
+        if (!g.clipRegionIntersects(c.r.expanded(26.0f).getSmallestIntegerContainer()))
+            continue;
         switch (c.kind) {
         case Ctl::KNOB: {
             drawKnobBody(g, c.r);
