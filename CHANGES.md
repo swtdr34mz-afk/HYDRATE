@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.11
 - Fixed: the arpeggiator under a DAW cycle loop (Cubase locators): when the playhead jumps back to the loop's start, the arp goes on instead of stopping on one held note
 
 ## 2.5.10
