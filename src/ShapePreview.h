@@ -3,33 +3,84 @@
 #pragma once
 #include "Params.h"
 #include <cmath>
+#include <algorithm>
 #include <functional>
 #include <vector>
 
 namespace shape {
 
+/* a segment's curve, as the engine bends it: 0 linear, + fast start, - slow start */
+inline float curve(float t, float c)
+{
+    float k = c * (5.0f / 64.0f);
+    if (t <= 0.0f) return 0.0f;
+    if (t >= 1.0f) return 1.0f;
+    if (std::fabs(k) < 0.05f) return t;
+    return (1.0f - std::exp(-k * t)) / (1.0f - std::exp(-k));
+}
+
+/* the envelope's stages on a time scale: each stage's width is its knob's position, so a longer decay makes
+   the picture longer and leaves the attack as it is */
+struct EnvLayout {
+    float dly, atk, hld, dec, susW, rel, sus, total;
+};
+inline EnvLayout envLayout(int e, const std::function<float(int)> &norm)
+{
+    using namespace hy;
+    auto w = [&](int k) { return 0.04f + norm(pEnv(e, k)); };
+    EnvLayout L;
+    L.dly = norm(pEnv(e, EN_DLY)) * 0.6f; L.atk = w(EN_ATK); L.hld = norm(pEnv(e, EN_HLD)) * 0.6f;
+    L.dec = w(EN_DEC); L.susW = 0.5f; L.rel = w(EN_REL);
+    L.sus = std::fmin(1.0f, std::fmax(0.0f, norm(pEnv(e, EN_SUS))));
+    /* the scale in three steps, like a scope's zoom: short envelopes stay readable, and a stage only changes
+       its own width (the others keep their angle) unless the whole one outgrows a step */
+    const float need = L.dly + L.atk + L.hld + L.dec + L.susW + L.rel;
+    L.total = need <= 1.6f ? 1.6f : need <= 3.0f ? 3.0f : 4.82f;
+    return L;
+}
+
 /* value(p): a parameter's value; norm(p): the same 0..1 over its range */
 inline std::vector<float> envelope(int e, const std::function<float(int)> &value, const std::function<float(int)> &norm)
 {
     using namespace hy;
-    /* the times as widths: the knob's position, so a short and a long stage both stay visible */
-    auto w = [&](int k) { return 0.04f + norm(pEnv(e, k)); };
-    const float dly = norm(pEnv(e, EN_DLY)) * 0.6f, atk = w(EN_ATK), hld = norm(pEnv(e, EN_HLD)) * 0.6f,
-                dec = w(EN_DEC), rel = w(EN_REL), sus = std::fmin(1.0f, std::fmax(0.0f, norm(pEnv(e, EN_SUS))));
-    const float susW = 0.5f, total = dly + atk + hld + dec + susW + rel;
+    const EnvLayout L = envLayout(e, norm);
+    const float ca = value(pEnv(e, EN_ACRV)), cd = value(pEnv(e, EN_DCRV)), cr = value(pEnv(e, EN_RCRV));
     std::vector<float> y(129);
     for (int i = 0; i <= 128; i++) {
-        float t = (float)i / 128.0f * total, v;
-        if (t < dly) v = 0.0f;
-        else if ((t -= dly) < atk) v = t / atk;
-        else if ((t -= atk) < hld) v = 1.0f;
-        else if ((t -= hld) < dec) v = 1.0f - (1.0f - sus) * (1.0f - std::pow(1.0f - t / dec, 2.0f));
-        else if ((t -= dec) < susW) v = sus;
-        else v = sus * std::pow(1.0f - std::fmin(1.0f, (t - susW) / rel), 2.0f);
+        float t = (float)i / 128.0f * L.total, v;
+        if (t < L.dly) v = 0.0f;
+        else if ((t -= L.dly) < L.atk) v = curve(t / L.atk, ca);
+        else if ((t -= L.atk) < L.hld) v = 1.0f;
+        else if ((t -= L.hld) < L.dec) v = 1.0f + (L.sus - 1.0f) * curve(t / L.dec, cd);
+        else if ((t -= L.dec) < L.susW) v = L.sus;
+        else if ((t -= L.susW) < L.rel) v = L.sus * (1.0f - curve(t / L.rel, cr));
+        else v = 0.0f;
         y[(size_t)i] = v;
     }
-    (void)value;
     return y;
+}
+
+/* where a voice is (stage 1 delay .. 6 release, plus 0..1 in it; 0 idle) as 0..1 across the picture, -1: nowhere */
+inline float envelopeX(int e, float pos, const std::function<float(int)> &norm)
+{
+    if (pos < 1.0f) return -1.0f;
+    const EnvLayout L = envLayout(e, norm);
+    const int st = (int)pos;
+    const float f = pos - (float)st;
+    const float seg[6] = {L.dly, L.atk, L.hld, L.dec, L.susW, L.rel};
+    float x = 0.0f;
+    for (int k = 1; k < st && k <= 6; k++) x += seg[k - 1];
+    x += st == 5 ? L.susW * 0.5f : seg[std::min(st, 6) - 1] * f;   /* sustain: the dot rests in its middle */
+    return std::fmin(1.0f, x / L.total);
+}
+
+/* the LFO's phase (0..1, from the engine) as 0..1 across its picture (two cycles from its PHASE), -1: none */
+inline float lfoX(int l, float ph, const std::function<float(int)> &norm)
+{
+    if (ph < 0.0f) return -1.0f;
+    float d = ph - norm(hy::pLfo(l, hy::LF_PHASE));
+    d -= std::floor(d);
+    return d * 0.5f;
 }
 
 inline std::vector<float> lfo(int l, const std::function<float(int)> &value, const std::function<float(int)> &norm)
