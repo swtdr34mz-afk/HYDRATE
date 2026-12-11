@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 2.5.8
 - OSC 1-3 pages: moving a knob after the oscillators (cutoff, resonance, drive, amp, FX ...) now shows the live output in the display for a moment, so the change is visible while you play (reported on Discord)
 
 ## 2.5.7
