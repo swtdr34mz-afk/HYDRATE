@@ -90,6 +90,7 @@ public:
     hy::Patch currentPatch() const;
     void loadPatch(const hy::Patch &p);        /* (the editor's INIT, RANDOM: a whole patch) */
     std::vector<hy::Patch> userPatches;
+    std::vector<juce::String> userCategories;   /* the subfolder each one is in ("" = none) */
     static juce::File patchFolder();
     static juce::File patchFolder2();
     juce::File savedTo;                          /* where the last SAVE went */

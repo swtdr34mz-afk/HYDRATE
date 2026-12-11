@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
 
 ## 2.5.2
 - Arp RATCHET works right away: CHANCE now starts at 100 % (before 0 %, so RATCHET alone did nothing). Saved sounds stay as they are.

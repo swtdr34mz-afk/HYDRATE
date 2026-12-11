@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
+#include <algorithm>
 #include "SwtdWelcome.h"
 #include "WindowSize.h"
 #include "Fx.h"
@@ -291,16 +293,23 @@ void HydrateProcessor::loadUserPatches()
 {
     userPatches.clear();
     juce::StringArray names;
-    for (auto folder : {patchFolder(), patchFolder2(), patchFolder().getChildFile("Legacy")}) {   /* (the old bank last) */
-        auto files = folder.findChildFiles(juce::File::findFiles, false, "*.hydrate");
-        files.sort();
-        for (auto &f : files)
-            if (auto xml = juce::XmlDocument::parse(f))
+    userCategories.clear();
+    /* the player's own (every subfolder a category: Bass, Pads ...), the second folder's, the old bank (Legacy) last */
+    auto all = swtd::presets::scan(patchFolder(), "*.hydrate");
+    auto loose = (int)std::count_if(all.begin(), all.end(), [](auto &e) { return e.category.isEmpty(); });
+    auto second = patchFolder2().findChildFiles(juce::File::findFiles, false, "*.hydrate");
+    second.sort();
+    for (int k = second.size(); --k >= 0;)
+        all.insert(all.begin() + loose, {second[k], {}});
+    {
+        for (auto &e : all)
+            if (auto &f = e.file; auto xml = juce::XmlDocument::parse(f))
                 if (xml->hasTagName("HYDRATEPATCH")) {
                     Patch p;
                     if (patchFromXml(*xml, p) && !names.contains(juce::String(p.name))) {
                         names.add(juce::String(p.name));
                         userPatches.push_back(p);
+                        userCategories.push_back(e.category);
                     }
                 }
     }
