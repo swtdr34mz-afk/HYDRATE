@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- OSC 1-3 pages: moving a knob after the oscillators (cutoff, resonance, drive, amp, FX ...) now shows the live output in the display for a moment, so the change is visible while you play (reported on Discord)
+
 ## 2.5.7
 - Your own presets come back: sounds saved in another place (an older name of the plugin's folder, or Documents/AppData when one of them was blocked on a start) are gathered once into your presets, folders included; nothing is overwritten or deleted <!-- no-announce -->
 

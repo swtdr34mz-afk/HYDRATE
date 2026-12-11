@@ -135,6 +135,10 @@ private:
     std::unique_ptr<juce::AlertWindow> saveWin;
     juce::String flashText;
     juce::uint32 flashUntil = 0;
+    /* OSC page: the sound after the oscillators changed (filter, amp, FX ...) -> show the output for a moment */
+    juce::uint32 scopeUntil = 0;
+    double postSig = 0.0;
+    bool postInit = false;
     void flash(const juce::String &t);
 };
 } // namespace classic

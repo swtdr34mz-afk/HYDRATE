@@ -919,8 +919,19 @@ void Panel::timerCallback()
         q->endChangeGesture();
         proc.learnedSplit.store(0);
     }
+    /* OSC page: a knob after the oscillators (filter, amp, FX, mixer ...) moved, by hand, MIDI or automation:
+       the display shows the output's scope for a moment, so the change can be seen */
+    {
+        double ps = 0.0;
+        for (int q = P_RN_SRC1; q < P_ENV1; q++)
+            ps += (double)proc.value(q) * (double)(q % 89 + 1);
+        if (postInit && ps != postSig)
+            scopeUntil = juce::Time::getMillisecondCounter() + 1500;
+        postSig = ps;
+        postInit = true;
+    }
     /* repaint when anything shown changed */
-    double s = (juce::Time::getMillisecondCounter() < flashUntil ? 977.0 : 0.0) + (double)module * 7.0 + (double)page * 131.0 + (double)macroSel * 17.0 + (double)filterSel * 3.0 + touched * 0.37;
+    double s = (juce::Time::getMillisecondCounter() < scopeUntil ? 59.0 : 0.0) + (juce::Time::getMillisecondCounter() < flashUntil ? 977.0 : 0.0) + (double)module * 7.0 + (double)page * 131.0 + (double)macroSel * 17.0 + (double)filterSel * 3.0 + touched * 0.37;
     int k = 0;
     for (auto &c : ctls) {
         k++;
@@ -1728,7 +1739,8 @@ void Panel::paintMainDisplay(juce::Graphics &g)
     /* the wave: the oscillator's when an oscillator page is open, else the output's scope */
     auto wv = Rectangle<float>(r.getX() + 6, r.getY() + 22, r.getWidth() - 12, 62);
     Path p;
-    bool oscView = module >= M_OSC1 && module <= M_OSC3;
+    bool oscView = module >= M_OSC1 && module <= M_OSC3 &&
+                   !(juce::Time::getMillisecondCounter() < scopeUntil && proc.voicesNow.load() > 0);
     /* an ENV or LFO page: the shape its settings make */
     const int envI = module >= M_ENV1 && module < M_ENV1 + 5 ? module - M_ENV1 : -1;
     const int lfoI = module >= M_LFO1 && module < M_LFO1 + 5 ? module - M_LFO1 : -1;

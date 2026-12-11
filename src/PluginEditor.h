@@ -130,6 +130,10 @@ private:
     std::unique_ptr<juce::AlertWindow> saveWin;
     juce::String flashText;
     juce::uint32 flashUntil = 0;
+    /* OSC page: the sound after the oscillators changed (filter, amp, FX ...) -> show the output for a moment */
+    juce::uint32 scopeUntil = 0;
+    double postSig = 0.0;
+    bool postInit = false;
     float specLev[19] = {}, specPeak[19] = {};
     float waterLevel = 0.0f, bubbleT = 0.0f;
     double lastWaterT = 0.0;                             /* (the water in the case: rises with the output) */
