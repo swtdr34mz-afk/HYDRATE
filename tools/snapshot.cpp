@@ -22,7 +22,7 @@ int main(int argc, char **argv)
     if (out == "--perftest") {               /* GUI cost: a whole frame, and every control on its own */
         HydrateProcessor a;
         std::unique_ptr<juce::AudioProcessorEditor> e(a.createEditor());
-        e->setSize(HydratePanel::W, HydratePanel::H);
+        e->setSize((int)std::lround((double)e->getWidth() * HydratePanel::H / juce::jmax(1, e->getHeight())), HydratePanel::H);
         juce::Image img(juce::Image::ARGB, e->getWidth(), e->getHeight(), true);
         auto t = [] { return juce::Time::getMillisecondCounterHiRes(); };
         double t0 = t(); { juce::Graphics g(img); e->paintEntireComponent(g, true); } double cold = t() - t0;
@@ -57,13 +57,13 @@ int main(int argc, char **argv)
         a.uiScale = 0.9f;
         a.uiScaleSet = true;
         std::unique_ptr<juce::AudioProcessorEditor> e(a.createEditor());
-        double got = (double)e->getWidth() / HydratePanel::W;
+        double got = (double)e->getHeight() / HydratePanel::H;
         std::printf("left at 0.90 -> opens at %.3f (%d x %d)\n", got, e->getWidth(), e->getHeight());
         e->setSize((int)(HydratePanel::W * 0.7), (int)(HydratePanel::H * 0.7));
         e.reset();
         HydrateProcessor b;                       /* a new instance: the last size used */
         std::unique_ptr<juce::AudioProcessorEditor> e2(b.createEditor());
-        double got2 = (double)e2->getWidth() / HydratePanel::W;
+        double got2 = (double)e2->getHeight() / HydratePanel::H;
         std::printf("new instance after 0.70 -> opens at %.3f\n", got2);
         bool ok = std::fabs(got - 0.9) < 0.01 && std::fabs(got2 - 0.7) < 0.01;
         std::printf(ok ? "size test passed\n" : "size test FAILED\n");
@@ -155,7 +155,7 @@ int main(int argc, char **argv)
         std::printf("processed: peak %.3f, state %d bytes\n", peak, (int)st.getSize());
     }
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
-    ed->setSize(HydratePanel::W, HydratePanel::H);
+    ed->setSize((int)std::lround((double)ed->getWidth() * HydratePanel::H / juce::jmax(1, ed->getHeight())), HydratePanel::H);   /* (ACID is wider)*/
     if (out == "--clicktest") {
         auto *panel = ed->getChildComponent(0);
         auto values = [&] {

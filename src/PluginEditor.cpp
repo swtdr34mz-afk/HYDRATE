@@ -1967,6 +1967,24 @@ struct HydrateEditor::Shade : juce::Component {
 };
 
 static bool steelAcid() { return hyui::skin == hyui::Skin::acid; }
+/* the panel's width: ACID's first layout is wider (its MASTER CONTROL display as wide as the other looks'); the height
+ * is the same, so the window's scale is its height's */
+static int panelW() { return steelAcid() ? classic::HydratePanel::W : HydratePanel::W; }
+/* the window's limits and shape for the look shown, at scale s (0: keep the height) */
+static void fitWindow(juce::AudioProcessorEditor &e, double s)
+{
+    const double W = panelW(), H = HydratePanel::H;
+    auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
+    if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        area = d->userArea;
+    double fit = juce::jlimit(0.4, 1.6, juce::jmin((area.getWidth() - 40) / W, (area.getHeight() - 90) / H));
+    if (s <= 0.0)
+        s = (double)e.getHeight() / H;
+    e.setResizeLimits((int)(W * 0.4), (int)(H * 0.4), (int)(W * juce::jmax(0.5, fit)), (int)(H * juce::jmax(0.5, fit)));
+    e.getConstrainer()->setFixedAspectRatio(W / H);
+    s = juce::jlimit(0.4, juce::jmax(0.5, fit), s);
+    e.setSize((int)std::lround(W * s), (int)std::lround(H * s));
+}
 /* the look changed: ACID shows HYDRATE's first layout in place of the panel */
 void HydrateEditor::showSkin()
 {
@@ -1982,7 +2000,9 @@ void HydrateEditor::showSkin()
     }
     panel.setVisible(!steelAcid());
     cpanel.setVisible(steelAcid());
-    help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
+    if (sized && getWidth() != (int)std::lround(panelW() * (double)getHeight() / HydratePanel::H))
+        fitWindow(*this, 0.0);   /* (the look changed between ACID and the others: the window's width follows) */
+    help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
     help.toFront(false);
     repaint();
 }
@@ -2000,13 +2020,13 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     addChildComponent(*shade);
     panel.onSection = [this](int i) { zoomTo(i); };
     addChildComponent(cpanel);
-    cpanel.setBounds(0, 0, HydratePanel::W, HydratePanel::H);
+    cpanel.setBounds(0, 0, classic::HydratePanel::W, classic::HydratePanel::H);
     cpanel.onSection = [this](int i) { zoomTo(i); };
     cpanel.onRelayout = [this] { if (zoomed >= 0) zoomTo(zoomed); };   /* (a section moved or sized: the whole panel) */
     panel.onSkin = cpanel.onSkin = [this] { showSkin(); };
     showSkin();
     setWantsKeyboardFocus(true);
-    const double W = HydratePanel::W, H = HydratePanel::H;
+    const double W = panelW(), H = HydratePanel::H;
     auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
         area = d->userArea;
@@ -2016,14 +2036,12 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
      * which resize the empty window and would otherwise overwrite it with the smallest size) */
     double s = proc.uiScaleSet ? (double)proc.uiScale.load() : winsize::last("HYDRATE", juce::jmin(fit, 1.0));
     setResizable(true, true);
-    setResizeLimits((int)(W * 0.4), (int)(H * 0.4), (int)(W * juce::jmax(0.5, fit)), (int)(H * juce::jmax(0.5, fit)));
-    getConstrainer()->setFixedAspectRatio(W / H);
     s = juce::jlimit(0.4, fit, s);
     sized = true;
-    setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    fitWindow(*this, s);
     help.withManual(kManual, juce::String::fromUTF8("DURST"));
     addAndMakeVisible(help);
-    help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
+    help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -2057,7 +2075,7 @@ HydrateEditor::~HydrateEditor()
 
 juce::AffineTransform HydrateEditor::panelTransform(int section) const
 {
-    const float s = (float)getWidth() / (float)HydratePanel::W;
+    const float s = (float)getHeight() / (float)HydratePanel::H;
     if (section < 0)
         return juce::AffineTransform::scale(s);
     /* the section (and a margin) as large as the window allows, in its middle; at most 3.5 times the panel's size */
@@ -2066,7 +2084,7 @@ juce::AffineTransform HydrateEditor::panelTransform(int section) const
     float tx = ((float)getWidth() - r.getWidth() * z) * 0.5f - r.getX() * z;
     float ty = ((float)getHeight() - r.getHeight() * z) * 0.5f - r.getY() * z;
     /* at the panel's edge: the panel still fills the window (no black beyond it), the section a little off centre */
-    tx = juce::jlimit((float)getWidth() - (float)HydratePanel::W * z, 0.0f, tx);
+    tx = juce::jlimit((float)getWidth() - (float)panelW() * z, 0.0f, tx);
     ty = juce::jlimit((float)getHeight() - (float)HydratePanel::H * z, 0.0f, ty);
     return juce::AffineTransform::scale(z).translated(tx, ty);
 }
@@ -2107,7 +2125,7 @@ void HydrateEditor::animate()
     if (t >= 1.0) {
         anim.stopTimer();
         panel.moving = cpanel.moving = false;
-        const float s = (float)getWidth() / (float)HydratePanel::W;
+        const float s = (float)getHeight() / (float)HydratePanel::H;
         if (zoomed >= 0)
             (steelAcid() ? (void)cpanel.setZoom(secArea(zoomed), animTo.mat00 / s) : panel.setZoom(secArea(zoomed), animTo.mat00 / s));
         else {
@@ -2133,8 +2151,8 @@ void HydrateEditor::resized()
 {
     if (welcomeCard != nullptr)
         welcomeCard->setBounds(getLocalBounds());
-    help.place(steelAcid() ? 0.157f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.013f : 0.014f);
-    float s = (float)getWidth() / (float)HydratePanel::W;
+    help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
+    float s = (float)getHeight() / (float)HydratePanel::H;
     shade->setBounds(getLocalBounds());
     if (anim.isTimerRunning()) {                         /* (the window changed mid-animation: straight there) */
         anim.stopTimer();

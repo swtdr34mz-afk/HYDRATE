@@ -18,13 +18,15 @@ using Panel = HydratePanel;
 
 namespace
 {
-/* the panel's places (W x H = 1960 x 620) */
-constexpr float DX = -404;                      /* (MAIN SYSTEMS and MASTER CONTROL: from their first place) */
-const juce::Rectangle<float> R_ARP(1004 - 490, 14, 506, 592), R_MAIN(666 + DX, 14, 240, 592), R_MC(918 + DX + 518, 14, 478, 592),
-    R_FC(14, 620, 486, 426), R_MS(512, 620, 998, 426), R_SETUP(22, 336, 226, 270), R_DISP(930 + DX + 518, 210, 404, 158),
+/* the panel's places (W x H = 1714 x 1060) */
+constexpr float DX = -404;
+constexpr float EX = 190;                       /* (the room MASTER CONTROL and MODULE SELECT got: as wide as the other looks' display) */                      /* (MAIN SYSTEMS and MASTER CONTROL: from their first place) */
+const juce::Rectangle<float> R_ARP(1004 - 490, 14, 506, 592), R_MAIN(666 + DX, 14, 240, 592), R_MC(918 + DX + 518, 14, 478 + EX, 592),
+    R_FC(14, 620, 486, 426), R_MS(512, 620, 998 + EX, 426), R_SETUP(22, 336, 226, 270), R_DISP(930 + DX + 518, 210, 404 + EX, 158),
     R_SMALL(282, 204, 200, 112);
 const float ARPX[4] = {1094 - 490, 1208 - 490, 1322 - 490, 1432 - 490};
-const float MCX[4] = {976 + DX + 518, 1078 + DX + 518, 1180 + DX + 518, 1282 + DX + 518};
+constexpr float MCW = (404 + EX - 4) / 4.0f;   /* (a display field's width; the encoders and buttons stand over and under it) */
+const float MCX[4] = {930 + DX + 518 + 2 + MCW * 0.5f, 930 + DX + 518 + 2 + MCW * 1.5f, 930 + DX + 518 + 2 + MCW * 2.5f, 930 + DX + 518 + 2 + MCW * 3.5f};
 const float FCX[5] = {104, 254, 404, 154, 304};
 const float FCY[5] = {738, 738, 738, 906, 906};
 constexpr float FCS = 92;                       /* the filter knobs' size */
@@ -40,8 +42,8 @@ struct MsPlace {
 };
 /* MODULE SELECT as a screen: six columns of entries (sources, mutants, mix/filter/amp, effects, envelopes, LFOs);
  * a click on an entry opens its module, the open one lit */
-const juce::Rectangle<float> R_SCR(534, 658, 954, 370);
-constexpr float SCW = 954.0f / 6.0f, SCY0 = 728, SCDY = 58;
+const juce::Rectangle<float> R_SCR(534, 658, 954 + EX, 370);
+constexpr float SCW = (954.0f + EX) / 6.0f, SCY0 = 728, SCDY = 58;
 inline float scX(int c) { return 534 + SCW * ((float)c + 0.5f); }
 
 /* ------------------------------------------------------------------------------ LAYOUT --- */
@@ -834,10 +836,10 @@ void Panel::build()
         Ctl cell;
         cell.kind = Ctl::CELL;
         cell.index = i;
-        cell.r = {R_DISP.getX() + 2 + (float)(i % 4) * 100.0f, R_DISP.getY() + 18.0f + (i < 4 ? 0.0f : 70.0f), 100, 68};
+        cell.r = {R_DISP.getX() + 2 + (float)(i % 4) * MCW, R_DISP.getY() + 18.0f + (i < 4 ? 0.0f : 70.0f), MCW, 68};
         ctls.push_back(cell);
     }
-    float rx = 1342 + DX + 518;
+    float rx = 1342 + DX + 518 + EX;
     button({rx, 66, 46, 30}, "EXIT", [this] {
         if (module == M_MACRO && macroSel >= 0)
             macroSel = -1, page = 0;
@@ -1650,7 +1652,7 @@ void Panel::paintBackground(juce::Graphics &g, float density)
     g.fillRoundedRectangle(R_DISP.expanded(4.0f), 5.0f);
     g.setColour(Colour(0xff2c2c30));
     g.drawRoundedRectangle(R_DISP.expanded(4.0f), 5.0f, 1.2f);
-    drawLegend(g, "PAGE", Rectangle<float>(1338 + DX + 518, 310, 54, 16), 11.0f, Justification::centred, col::dim);
+    drawLegend(g, "PAGE", Rectangle<float>(1338 + DX + 518 + EX, 310, 54, 16), 11.0f, Justification::centred, col::dim);
 
     /* FILTER CONTROLS */
     drawWell(g, R_FC, "FILTER CONTROLS");
@@ -1848,7 +1850,7 @@ void Panel::paintDisplay(juce::Graphics &g)
     auto es = entries();
     for (int i = 0; i < 8; i++) {
         const Entry &e = es[(size_t)i];
-        auto c = Rectangle<float>(r.getX() + 4 + (float)(i % 4) * 100.0f, r.getY() + 20.0f + (i < 4 ? 0.0f : 68.0f), 96, 62);
+        auto c = Rectangle<float>(r.getX() + 4 + (float)(i % 4) * MCW, r.getY() + 20.0f + (i < 4 ? 0.0f : 68.0f), MCW - 4, 62);
         if (!e.valid() || !e.text)
             continue;
         bool sel = i == touched;
