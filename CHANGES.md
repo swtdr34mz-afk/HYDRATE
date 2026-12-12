@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fixed: the ACID skin's preset menu shows your preset folders as their own submenus too, as the other skins do
 
 ## 2.5.11
 - Fixed: the arpeggiator under a DAW cycle loop (Cubase locators): when the playhead jumps back to the loop's start, the arp goes on instead of stopping on one held note
