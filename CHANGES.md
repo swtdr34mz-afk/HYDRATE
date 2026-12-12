@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.12
 - Fixed: the ACID skin's preset menu shows your preset folders as their own submenus too, as the other skins do
 
 ## 2.5.11
