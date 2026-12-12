@@ -3,6 +3,7 @@
 #include "ClassicPanel.h"
 #include "ui/Lcd.h"
 #include "PatchFolderIO.h"
+#include "SwtdPresets.h"
 #include "ShapePreview.h"
 #include "WindowSize.h"
 #include "Fx.h"
@@ -1386,9 +1387,12 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     for (int i = 0; i < n; i++) {
         if (i < factoryCount())
             cats[juce::String(factory(i).category)].addItem(i + 1, juce::String(i + 1).paddedLeft('0', 3) + "  " + proc.getProgramName(i), true, i == cur);
-        else
-            user.addItem(i + 1, proc.getProgramName(i), true, i == cur);
     }
+    /* the user's patches, every subfolder of the patch folder its own category (as on the main panel) */
+    swtd::presets::addGrouped(user, proc.userCategories, cur - factoryCount(), [&](juce::PopupMenu &t, int u) {
+        int i = factoryCount() + u;
+        t.addItem(i + 1, proc.getProgramName(i), true, i == cur);
+    });
     for (auto &c : cats)
         m.addSubMenu(c.first, c.second);
     if (n > factoryCount())
