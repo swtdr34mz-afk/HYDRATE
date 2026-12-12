@@ -16,7 +16,7 @@ class HydratePanel : public juce::Component, private juce::Timer
 {
 public:
     swtd::Found tipAt(juce::Point<float> p);      /* (tooltips: the control there, SwtdHelp.h) */
-    static constexpr int W = 1524, H = 1060;
+    static constexpr int W = 1714, H = 1060;   /* (wider than the other looks: MASTER CONTROL's display as wide as theirs) */
     explicit HydratePanel(HydrateProcessor &);
     ~HydratePanel() override;
     void paint(juce::Graphics &) override;
