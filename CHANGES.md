@@ -7,8 +7,18 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-
 - ACID look: the panel is wider, so MASTER CONTROL's display is as wide as in the other looks (and MODULE SELECT gets the room too); the window follows when you switch looks
+
+## 2.5.12
+- Fixed: the ACID skin's preset menu shows your preset folders as their own submenus too, as the other skins do
+
+## 2.5.11
+- Fixed: the arpeggiator under a DAW cycle loop (Cubase locators): when the playhead jumps back to the loop's start, the arp goes on instead of stopping on one held note
+
+## 2.5.10
+- Your own files (presets, settings) now live together in one main folder, Documents/swtdr34mz/<plugin>, instead of a folder per plugin directly in Documents. An existing folder moves in by itself on the first start. <!-- no-announce -->
+
+## 2.5.9
 - ENV pages: the envelope picture now draws the attack, decay and release curves as they sound, and a longer stage no longer squeezes the others (time scale in three zoom steps)
 - ENV and LFO pages: a live playhead shows where the newest voice (or a free-running LFO) is right now
 

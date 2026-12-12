@@ -7,6 +7,7 @@
 #include "WindowSize.h"
 #include "Fx.h"
 #include "PluginEditor.h"
+#include "SwtdFolder.h"
 
 using namespace hy;
 
@@ -238,7 +239,8 @@ static juce::File durstFolder(const juce::File &base)
 }
 juce::File HydrateProcessor::patchFolder()
 {
-    return durstFolder(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory));
+    swtd::folder::of("HYDRATE"), swtd::folder::of("DURST");   /* old Documents/<name> folders move into the main folder */
+    return durstFolder(swtd::folder::root());
 }
 /* the second place: when Windows keeps apps out of Documents (Controlled folder access, OneDrive), patches go here */
 juce::File HydrateProcessor::patchFolder2()
@@ -272,8 +274,7 @@ bool HydrateProcessor::patchFromXml(const juce::XmlElement &x, Patch &p)
  * never touched. */
 void HydrateProcessor::keepLegacyBank()
 {
-    auto docs = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-    bool usedBefore = winsize::file("HYDRATE").existsAsFile() || docs.getChildFile("DURST").isDirectory() || docs.getChildFile("HYDRATE").isDirectory();
+    bool usedBefore = winsize::file("HYDRATE").existsAsFile() || swtd::folder::of("DURST").isDirectory() || swtd::folder::of("HYDRATE").isDirectory();
     if (!welcome::firstRun("HYDRATE", usedBefore))
         return;
     auto folder = patchFolder().getChildFile("Legacy");

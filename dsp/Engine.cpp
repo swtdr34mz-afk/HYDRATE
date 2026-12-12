@@ -1536,8 +1536,18 @@ void Engine::host(bool playing, double ppq, double b, bool sync)
     hostPlaying = playing;
     hostPpq = ppq;
     if (sync && playing) {
-        if (!wasPlaying || std::fabs(beatPos - ppq) > 0.05)
+        if (!wasPlaying || std::fabs(beatPos - ppq) > 0.05) {
+            /* the host jumped (a cycle loop back to its start, a locate): the arp's timetable moves with it, else it
+               waits for the old position and the note it holds sounds on */
+            if (wasPlaying && arpRunning) {
+                const double d = ppq - beatPos;
+                arpNext += d;
+                if (arpOff >= 0.0)
+                    arpOff += d;
+                arpRatchetNext += d;
+            }
             beatPos = ppq;
+        }
         if (!wasPlaying)
             arpRunning = false;
     }
