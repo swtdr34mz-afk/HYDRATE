@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE now switches itself on as soon as an MPE controller plays (or sends its MPE message) - no setting needed. The MPE switch still forces it on. <!-- no-announce -->
 
 ## 2.5.13
 - ACID look: the panel is wider, so MASTER CONTROL's display is as wide as in the other looks (and MODULE SELECT gets the room too); the window follows when you switch looks
