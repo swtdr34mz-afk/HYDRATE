@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.13
 - ACID look: the panel is wider, so MASTER CONTROL's display is as wide as in the other looks (and MODULE SELECT gets the room too); the window follows when you switch looks
 
 ## 2.5.12
