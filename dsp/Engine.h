@@ -125,6 +125,7 @@ private:
     };
     struct F1 {
         float s[8] = {};
+        float adu[2] = {};           /* DRIVE before / after: the last input (ADAA) */
         Svf a, b, form[3];
         OnePole one;
         void clear() { *this = F1(); }
@@ -170,6 +171,8 @@ private:
         int nDirty = 0;
         float pmod[4] = {};          /* pitch: osc 1, 2, 3, all (semitones) */
         float src[SRC_CC0] = {};
+        float kn[5][2] = {};         /* F1 CUTOFF, F1 RES, F1 DRIVE, F2 CUTOFF, F2 RES eased in two stages (no stairs) */
+        bool knOk = false;
     };
 
     Patch pat;

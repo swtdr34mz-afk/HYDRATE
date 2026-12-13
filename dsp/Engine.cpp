@@ -1152,18 +1152,30 @@ void Engine::voiceSetup(Voice &v)
     v.monoMix = mono;
     v.useF1 = series || any1;
     v.useF2 = series || any2;
+    /* the filters' knobs eased (two stages of 12 ms): a host's block-rate automation and a controller's steps glide */
+    float kn[5];
+    {
+        const float raw[5] = {P[P_F1_CUT], P[P_F1_RES], P[P_F1_DRIVE], P[P_F2_CUT], P[P_F2_RES]};
+        float ka = v.knOk ? 1.0f - std::exp(-dtc / 0.012f) : 1.0f;
+        for (int j = 0; j < 5; j++) {
+            v.kn[j][0] += (raw[j] - v.kn[j][0]) * ka;
+            v.kn[j][1] += (v.kn[j][0] - v.kn[j][1]) * ka;
+            kn[j] = v.kn[j][1];
+        }
+        v.knOk = true;
+    }
     /* the filters */
     float env1 = v.src[SRC_ENV1], lfo1 = v.src[SRC_LFO1];
     auto velScale = [&](float ve) { return ve >= 0.0f ? 1.0f - ve / 64.0f * (1.0f - v.vel) : 1.0f + ve / 64.0f * v.vel; };
     float keyC = ((float)v.note - 36.0f) * (128.0f / 120.0f);
     v.f1Type = (int)P[P_F1_TYPE];
-    float c1 = P[P_F1_CUT] + keyC * P[P_F1_KT] / 100.0f + env1 * P[P_F1_ENV] / 64.0f * 128.0f * velScale(P[P_F1_VEL]) +
+    float c1 = kn[0] + keyC * P[P_F1_KT] / 100.0f + env1 * P[P_F1_ENV] / 64.0f * 128.0f * velScale(P[P_F1_VEL]) +
                lfo1 * P[P_F1_LFO] / 64.0f * 64.0f + v.cutOff;
     v.c1T = c1;
     /* resonance: comes in by the knob's middle, as on the instrument (not only in the last quarter) */
     auto resCurve = [](float r) { return 1.0f - std::pow(1.0f - r, 1.6f); };
-    v.r1 = resCurve(clampf(P[P_F1_RES] / 128.0f, 0.0f, 1.0f));
-    v.drive = clampf(P[P_F1_DRIVE] / 128.0f, 0.0f, 1.0f);
+    v.r1 = resCurve(clampf(kn[1] / 128.0f, 0.0f, 1.0f));
+    v.drive = clampf(kn[2] / 128.0f, 0.0f, 1.0f);
     v.drvPost = P[P_F1_DRVPOST] > 0.5f;
     v.gateAmp = std::pow(clampf((c1 - 6.0f) / 96.0f, 0.0f, 1.0f), 1.6f);
     if (v.f1Type == F1_VOWEL) {
@@ -1182,9 +1194,9 @@ void Engine::voiceSetup(Voice &v)
         v.vowQ = 1.0f / (3.0f + v.r1 * 22.0f);
     }
     v.f2Type = (int)P[P_F2_TYPE];
-    v.c2T = P[P_F2_CUT] + keyC * P[P_F2_KT] / 100.0f + env1 * P[P_F2_ENV] / 64.0f * 128.0f * velScale(P[P_F2_VEL]) +
+    v.c2T = kn[3] + keyC * P[P_F2_KT] / 100.0f + env1 * P[P_F2_ENV] / 64.0f * 128.0f * velScale(P[P_F2_VEL]) +
             lfo1 * P[P_F2_LFO] / 64.0f * 64.0f + v.cutOff;
-    v.r2 = resCurve(clampf(P[P_F2_RES] / 128.0f, 0.0f, 1.0f));
+    v.r2 = resCurve(clampf(kn[4] / 128.0f, 0.0f, 1.0f));
     v.morph = clampf(P[P_F2_MORPH] / 128.0f, 0.0f, 1.0f);
     /* the amp: Amp Level is the ceiling; LFO 2 and velocity only take away */
     float lvl = clampf(P[P_AMP_LEVEL] / 128.0f, 0.0f, 1.0f);
@@ -1204,7 +1216,7 @@ float Engine::filter1(Voice &v, F1 &f, float x, float g, float res, float gateAm
     const int t = v.f1Type;
     float drv = v.drive;
     if (drv > 0.0f && !v.drvPost)
-        x = softT(x * (1.0f + 9.0f * drv));
+        x = softTAD(x * (1.0f + 9.0f * drv), f.adu[0]);
     float y;
     switch (t) {
     case F1_LDR12:
@@ -1305,7 +1317,7 @@ float Engine::filter1(Voice &v, F1 &f, float x, float g, float res, float gateAm
     }
     }
     if (drv > 0.0f && v.drvPost)
-        y = softT(y * (1.0f + 9.0f * drv));
+        y = softTAD(y * (1.0f + 9.0f * drv), f.adu[1]);
     return y;
 }
 
