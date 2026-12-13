@@ -373,6 +373,9 @@ void HydrateProcessor::prepareToPlay(double sampleRate, int)
 
 void HydrateProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     engine.setMpe(mpeOn.load());
     const int ch = m.getChannel();
     /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
@@ -541,6 +544,7 @@ void HydrateProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     auto *pg = xml->createNewChildElement("HYDRATEPATCH");
     patchToXml(currentPatch(), *pg);
@@ -563,6 +567,7 @@ void HydrateProcessor::setStateInformation(const void *data, int sizeInBytes)
     uiScale = (float)(double)state.getProperty("uiScale", 0.8);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
+    midiLearn.load(state, *this);
     apvts.replaceState(state);
     if (hasPatch) {
         for (int i = 0; i < NPARAM; i++)
