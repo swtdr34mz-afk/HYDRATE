@@ -144,7 +144,7 @@ public:
 
     /* a right click on a control: the plugin's two items, then the host's menu (MIDI learn, automation ...) where
        there is one. True: it was a right click (the control does nothing else with it). */
-    static bool showMenu(juce::Component &c, const juce::MouseEvent &e, juce::RangedAudioParameter *p)
+    static bool showMenu(juce::Component &c, const juce::MouseEvent &e, juce::AudioProcessorParameter *p)
     {
         if (!e.mods.isPopupMenu())
             return false;
@@ -153,7 +153,7 @@ public:
     }
 
     /* the same menu, for a plugin that has already seen the right click (no mouse event at hand) */
-    static void showMenuFor(juce::Component &c, juce::RangedAudioParameter *p)
+    static void showMenuFor(juce::Component &c, juce::AudioProcessorParameter *p)
     {
         if (p == nullptr)
             return;
