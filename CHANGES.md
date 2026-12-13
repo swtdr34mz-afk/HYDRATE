@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.15
 - Smoother filter knobs (two smoothing stages, so DAW automation and the knob's steps glide without stairs); ADAA (antiderivative anti-aliasing) on the drive: far less aliasing on high notes when driven hard <!-- no-announce -->
 
 ## 2.5.14
