@@ -486,9 +486,10 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
         engine.setSplit(apvts.getRawParameterValue("low_split")->load() > 0.5f, sn);
         engine.setSpread(apvts.getRawParameterValue("spread")->load());
     }
-    if (panicPending.exchange(false))
+    if (panicPending.exchange(false)) {
         engine.panic();
         std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
+    }
     int te = tapEnv.exchange(-1);
     if (te >= 0)
         engine.tapTrigger(te);
