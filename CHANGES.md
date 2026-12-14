@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: a fast swipe on the phone remote could crash the DAW; a wrong key from one device no longer locks out your phone. <!-- no-announce -->
+- Fix: program changes no longer click for a moment; MPE no longer switches itself on after a stuck note; MIDI Learn now writes clean automation; a project keeps its patch by name. <!-- no-announce -->
+- Fix: two DURST instances with scale quantize could leave notes hanging; the reverse delay no longer glitches at its longest time. <!-- no-announce -->
 
 ## 2.5.19
 - Fix: presets you moved or deleted (e.g. the Legacy folder) no longer come back on the next start or update. <!-- no-announce -->
