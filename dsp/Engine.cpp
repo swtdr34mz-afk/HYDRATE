@@ -26,6 +26,8 @@ static const float FMI = 2.0f;                       /* FM-Lin at Depth 128: two
 
 Engine::Engine()
 {
+    for (int i = 0; i < 128; i++)
+        qmap[i] = (int8_t)i;
     patchInit(pat);
     for (int i = 0; i < MAXV; i++) {
         V[i].idx = i;
@@ -40,6 +42,8 @@ Engine::Engine()
 
 void Engine::prepare(double s)
 {
+    for (int i = 0; i < 128; i++)
+        qmap[i] = (int8_t)i;
     if (vcmAmt < 0) setVcm(0.0f);
     sr = (float)s;
     WaveBank::get();
@@ -171,7 +175,6 @@ int Engine::quantizeNote(int n) const
     return n;
 }
 
-static int8_t qmap[128];
 void Engine::noteOn(int note, float vel, int ch)
 {
     noteCh = ch >= 0 && ch <= 16 ? ch : 0;
@@ -813,7 +816,7 @@ void Engine::modulate(Voice &v)
     v.nDirty = 0;
     v.pmod[0] = v.pmod[1] = v.pmod[2] = v.pmod[3] = 0.0f;
     const auto &D = dests();
-    const int ND = (int)D.size();
+    const int ND = std::min((int)D.size(), 256);   /* (d[] below holds 256: never past it if more targets come) */
     float d[256];
     int touched[256], nT = 0;
     auto addD = [&](int dst, float x) {
@@ -1418,7 +1421,7 @@ void Engine::voiceRender(Voice &v, float *L, float *R)
         v.oo[2] = need3 ? wave(v, 2, v.ph[2]) : 0.0f;
         if ((const void *)&v == liveV)   /* LIVE WAVE: the newest held voice's oscillators, binned by their phase */
             for (int o = 0; o < 3; o++)
-                live[o][(int)(v.ph[o] * (float)LIVEN) & (LIVEN - 1)] = v.oo[o];
+                live[o][(int)(v.ph[o] * (float)LIVEN) & (LIVEN - 1)].store(v.oo[o], std::memory_order_relaxed);
         for (int o = 0; o < 3; o++) {
             v.ph[o] += v.inc[o];
             v.ph[o] -= std::floor(v.ph[o]);
@@ -1991,6 +1994,10 @@ void Engine::chunk()
 
 void Engine::render(float *L, float *R, int n)
 {
+    {   /* LIVE WAVE: whether the followed voice is still held, for the UI timer (an atomic, no voice read there) */
+        const Voice *lv = static_cast<const Voice *>(liveV);
+        liveOn.store(lv && lv->active && lv->gate && lv->age == liveAge, std::memory_order_relaxed);
+    }
     keyClock += (unsigned)n;
     for (int i = 0; i < n; i++) {
         if (gpos >= CH) {
@@ -2004,11 +2011,11 @@ void Engine::render(float *L, float *R, int n)
 }
 bool Engine::liveWave(int o, float *y) const
 {
-    const Voice *v = static_cast<const Voice *>(liveV);
-    if (!v || o < 0 || o > 2 || !v->active || !v->gate || v->age != liveAge)
+    /* (the UI timer: only atomics the audio thread sets, no voice fields read across threads) */
+    if (o < 0 || o > 2 || !liveOn.load(std::memory_order_relaxed))
         return false;
     for (int i = 0; i < LIVEN; i++)
-        y[i] = live[o][i];
+        y[i] = live[o][i].load(std::memory_order_relaxed);
     return true;
 }
 } // namespace hy

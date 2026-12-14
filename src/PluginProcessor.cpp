@@ -175,12 +175,13 @@ void HydrateProcessor::applyPatch(const Patch &p, bool toHost)
         pending = p;
         live = p;
     }
-    pendingSet.store(true);
     if (toHost)
         for (int i = 0; i < NPARAM; i++) {
             auto *q = prm[i];
             q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(pdef(i).lo, pdef(i).hi, p.v[i])));
         }
+    /* (the parameters first, the flag last: no block takes the new program with the old values) */
+    pendingSet.store(true);
 }
 void HydrateProcessor::loadPatch(const Patch &p) { applyPatch(p, true); }
 
@@ -369,6 +370,7 @@ void HydrateProcessor::prepareToPlay(double sampleRate, int)
     pendingSet.store(true);
     sentVoices = -1;
     lastGain = -1.0f;
+    std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void HydrateProcessor::handleMidi(const juce::MidiMessage &m)
@@ -428,6 +430,7 @@ void HydrateProcessor::handleMidi(const juce::MidiMessage &m)
         }
     } else if (m.isAllNotesOff() || m.isAllSoundOff())
         engine.allOff();
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
@@ -439,13 +442,21 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 
     if (pendingSet.exchange(false)) {
         Patch p;
+        bool got = false;
         {
-            juce::SpinLock::ScopedLockType lock(patchLock);
-            p = pending;
+            juce::SpinLock::ScopedTryLockType lock(patchLock);   /* (never wait for the message thread here) */
+            if (lock.isLocked()) {
+                p = pending;
+                got = true;
+            }
         }
-        engine.setPatch(p);
-        for (int i = 0; i < NPARAM; i++)
-            sent[i] = p.v[i];
+        if (!got)
+            pendingSet.store(true);                              /* busy: the next block */
+        else {
+            engine.setPatch(p);
+            for (int i = 0; i < NPARAM; i++)
+                sent[i] = p.v[i];
+        }
     }
     if (stepsDirty.load()) {
         juce::SpinLock::ScopedTryLockType lock(patchLock);
@@ -477,6 +488,7 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
     }
     if (panicPending.exchange(false))
         engine.panic();
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
     int te = tapEnv.exchange(-1);
     if (te >= 0)
         engine.tapTrigger(te);
@@ -541,6 +553,7 @@ void HydrateProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
     auto state = apvts.copyState();
     state.setProperty("program", program, nullptr);
+    state.setProperty("programName", getProgramName(program), nullptr);   /* (found by name if the list changed) */
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
@@ -564,6 +577,17 @@ void HydrateProcessor::setStateInformation(const void *data, int sizeInBytes)
     }
     auto state = juce::ValueTree::fromXml(*xml);
     program = (int)state.getProperty("program", 0);
+    if (state.hasProperty("programName")) {   /* (a preset added or removed keeps the right one) */
+        const auto want = state.getProperty("programName").toString();
+        if (getProgramName(program) != want)
+            for (int i = 0; i < programCount(); i++)
+                if (getProgramName(i) == want) {
+                    program = i;
+                    break;
+                }
+    }
+    state.removeProperty("programName", nullptr);
+    program = juce::jlimit(0, juce::jmax(0, programCount() - 1), program);   /* (never past the list: COMPARE reads it) */
     uiScale = (float)(double)state.getProperty("uiScale", 0.8);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);

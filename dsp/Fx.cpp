@@ -545,6 +545,7 @@ void Delay::process(float *L, float *R, int n)
             /* the input as it came, read backwards a window (the time) at a time, two heads crossfading */
             buf[0][(size_t)w] = softT(xl + ftL.s * fb);
             buf[1][(size_t)w] = softT(xr + ftR.s * fb);
+            d = minf(d, 0.5f * (float)(N - 8));   /* (the heads read up to 2 x the time back: never past the buffer) */
             revPh += 1.0f / d;
             if (revPh >= 1.0f)
                 revPh -= 1.0f;

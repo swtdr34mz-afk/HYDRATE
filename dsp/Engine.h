@@ -94,7 +94,9 @@ public:
 
 private:
     static constexpr int LIVEN = 128;
-    float live[3][LIVEN] = {};
+    std::atomic<float> live[3][LIVEN] = {};
+    std::atomic<bool> liveOn{false};   /* the followed voice still held (set by the audio thread each block) */
+    int8_t qmap[128];                  /* each held key's quantized note (per instance: no static shared by all) */
     const void *liveV = nullptr;   /* the voice it follows (a Voice) */
     uint32_t liveAge = 0;
     /* ------------------------------------------------------------ state --- */
