@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New: screen readers (NVDA, JAWS, VoiceOver, Narrator) now read every control: its name, what it does and its value, and you can change it with the arrow keys. <!-- no-announce -->
 
 ## 2.5.20
 - Fix: a fast swipe on the phone remote could crash the DAW; a wrong key from one device no longer locks out your phone. <!-- no-announce -->
