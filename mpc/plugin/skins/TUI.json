@@ -11492,15 +11492,15 @@
         "value": ["Up", "Down", "Up/Dn", "Up & Dn", "Order", "Random", "Chord", "Phrase"]
       },
       {
-        "key": "Parameter 707",
+        "key": "Parameter 708",
         "value": ["8 VOICES", "16 VOICES"]
       },
       {
-        "key": "Parameter 708",
+        "key": "Parameter 709",
         "value": ["ECO", "HIGH"]
       },
       {
-        "key": "Parameter 709",
+        "key": "Parameter 710",
         "value": ["OFF", "ON"]
       }
     ],
@@ -14449,72 +14449,12 @@
               "version": 2,
               "componentData": {
                 "version": 1,
-                "name": "p707",
+                "name": "p708",
                 "type": "Button",
                 "data": {
                   "version": 2,
                   "onImage": "mod_018_v0.png",
                   "offImage": "mod_018_v0.png",
-                  "buttonId": 1,
-                  "numButtonsInGroup": 2,
-                  "handleName": "Parameter 707",
-                  "gestureBehaviour": "Instant"
-                }
-              },
-              "handle remapping": {
-                "version": 1,
-                "map": []
-              },
-              "bounds": {
-                "version": 2,
-                "acceptsHWFocus": "No",
-                "showWhenDataModelInvalid": "Hide",
-                "whenVisible": "Always",
-                "boundsType": "Absolute",
-                "bounds": "675 490 162 86",
-                "additionalInvalidatingHandles": ["IndexedEnabling/0/2/Parameter 707"]
-              }
-            },
-            {
-              "version": 2,
-              "componentData": {
-                "version": 1,
-                "name": "p707",
-                "type": "Button",
-                "data": {
-                  "version": 2,
-                  "onImage": "mod_018_v1.png",
-                  "offImage": "mod_018_v1.png",
-                  "buttonId": 0,
-                  "numButtonsInGroup": 2,
-                  "handleName": "Parameter 707",
-                  "gestureBehaviour": "Instant"
-                }
-              },
-              "handle remapping": {
-                "version": 1,
-                "map": []
-              },
-              "bounds": {
-                "version": 2,
-                "acceptsHWFocus": "No",
-                "showWhenDataModelInvalid": "Hide",
-                "whenVisible": "Always",
-                "boundsType": "Absolute",
-                "bounds": "675 490 162 86",
-                "additionalInvalidatingHandles": ["IndexedEnabling/1/2/Parameter 707"]
-              }
-            },
-            {
-              "version": 2,
-              "componentData": {
-                "version": 1,
-                "name": "p708",
-                "type": "Button",
-                "data": {
-                  "version": 2,
-                  "onImage": "mod_019_v0.png",
-                  "offImage": "mod_019_v0.png",
                   "buttonId": 1,
                   "numButtonsInGroup": 2,
                   "handleName": "Parameter 708",
@@ -14531,7 +14471,7 @@
                 "showWhenDataModelInvalid": "Hide",
                 "whenVisible": "Always",
                 "boundsType": "Absolute",
-                "bounds": "871 490 162 86",
+                "bounds": "675 490 162 86",
                 "additionalInvalidatingHandles": ["IndexedEnabling/0/2/Parameter 708"]
               }
             },
@@ -14543,8 +14483,8 @@
                 "type": "Button",
                 "data": {
                   "version": 2,
-                  "onImage": "mod_019_v1.png",
-                  "offImage": "mod_019_v1.png",
+                  "onImage": "mod_018_v1.png",
+                  "offImage": "mod_018_v1.png",
                   "buttonId": 0,
                   "numButtonsInGroup": 2,
                   "handleName": "Parameter 708",
@@ -14561,7 +14501,7 @@
                 "showWhenDataModelInvalid": "Hide",
                 "whenVisible": "Always",
                 "boundsType": "Absolute",
-                "bounds": "871 490 162 86",
+                "bounds": "675 490 162 86",
                 "additionalInvalidatingHandles": ["IndexedEnabling/1/2/Parameter 708"]
               }
             },
@@ -14573,11 +14513,71 @@
                 "type": "Button",
                 "data": {
                   "version": 2,
+                  "onImage": "mod_019_v0.png",
+                  "offImage": "mod_019_v0.png",
+                  "buttonId": 1,
+                  "numButtonsInGroup": 2,
+                  "handleName": "Parameter 709",
+                  "gestureBehaviour": "Instant"
+                }
+              },
+              "handle remapping": {
+                "version": 1,
+                "map": []
+              },
+              "bounds": {
+                "version": 2,
+                "acceptsHWFocus": "No",
+                "showWhenDataModelInvalid": "Hide",
+                "whenVisible": "Always",
+                "boundsType": "Absolute",
+                "bounds": "871 490 162 86",
+                "additionalInvalidatingHandles": ["IndexedEnabling/0/2/Parameter 709"]
+              }
+            },
+            {
+              "version": 2,
+              "componentData": {
+                "version": 1,
+                "name": "p709",
+                "type": "Button",
+                "data": {
+                  "version": 2,
+                  "onImage": "mod_019_v1.png",
+                  "offImage": "mod_019_v1.png",
+                  "buttonId": 0,
+                  "numButtonsInGroup": 2,
+                  "handleName": "Parameter 709",
+                  "gestureBehaviour": "Instant"
+                }
+              },
+              "handle remapping": {
+                "version": 1,
+                "map": []
+              },
+              "bounds": {
+                "version": 2,
+                "acceptsHWFocus": "No",
+                "showWhenDataModelInvalid": "Hide",
+                "whenVisible": "Always",
+                "boundsType": "Absolute",
+                "bounds": "871 490 162 86",
+                "additionalInvalidatingHandles": ["IndexedEnabling/1/2/Parameter 709"]
+              }
+            },
+            {
+              "version": 2,
+              "componentData": {
+                "version": 1,
+                "name": "p710",
+                "type": "Button",
+                "data": {
+                  "version": 2,
                   "onImage": "mod_020_on.png",
                   "offImage": "mod_020_off.png",
                   "buttonId": 1,
                   "numButtonsInGroup": 1,
-                  "handleName": "ResetOnGestureEnd/Parameter 709",
+                  "handleName": "ResetOnGestureEnd/Parameter 710",
                   "gestureBehaviour": "Hold"
                 }
               },
