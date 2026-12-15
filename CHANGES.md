@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MOD MATRIX: each slot now shows SRC or DEST, so you see what its knob sets - the button under the knob switches between source and destination
 
 ## 2.5.21
 - New: screen readers (NVDA, JAWS, VoiceOver, Narrator) now read every control: its name, what it does and its value, and you can change it with the arrow keys. <!-- no-announce -->
