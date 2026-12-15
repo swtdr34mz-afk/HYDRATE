@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.22
 - MOD MATRIX: each slot now shows SRC or DEST, so you see what its knob sets - the button under the knob switches between source and destination
 
 ## 2.5.21
