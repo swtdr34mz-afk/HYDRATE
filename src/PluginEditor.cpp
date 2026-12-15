@@ -398,7 +398,7 @@ std::vector<Panel::Entry> Panel::entries()
             int s = pg * 4 + i;
             int ps = pMod(s, MM_SRC), pd = pMod(s, MM_DST);
             Entry x;
-            x.label = "Mod " + juce::String(s + 1);
+            x.label = "Mod " + juce::String(s + 1) + (modDst[s] ? " DEST" : " SRC");   /* (what the knob sets now: its button switches) */
             x.text = [this, ps] { return juce::String(srcName((int)proc.value(ps))); };
             x.text2 = [this, pd] {
                 char t[48];
