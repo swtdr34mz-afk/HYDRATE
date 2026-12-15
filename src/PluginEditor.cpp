@@ -2039,6 +2039,7 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     fitWindow(*this, s);
     help.withManual(kManual, juce::String::fromUTF8("DURST"));
     addAndMakeVisible(help);
+    help.kofiNear(0.0f, 1.25f);   // the Ko-fi button's own place (it touched the panel beside the ?)
     help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
