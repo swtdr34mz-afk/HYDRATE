@@ -444,7 +444,7 @@ void Engine::monoUpdate()
 void Engine::startVoice(Voice &v, int key, int note, float vel, float det, bool retrig, bool legato)
 {
     const swtd_vcm_card_t &vk = vcm[&v - V];
-    det += vk.cents * 0.01f;   /* (VCM: this voice's own few cents) */
+    det += swtd_vcm_cents(&vk, (float)note) * 0.01f;   /* (VCM: this voice's own few cents) */
     const float *P = pat.v;
     bool was = v.active;
     float af = P[P_VO_AFEEL] / 127.0f;
