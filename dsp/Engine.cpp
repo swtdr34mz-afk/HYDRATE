@@ -3,6 +3,17 @@
 #include "Engine.h"
 #include "Phrases.h"
 #include <algorithm>
+#ifndef RES_TOP_CUT
+#define RES_TOP_CUT 0.4f
+#endif
+/* the resonance gives out towards the very top, as an analogue filter's does: no piercing whistle with the cutoff and
+ * the resonance all the way up (from 10 kHz to 17.5 kHz up to RES_TOP_CUT less; below as before) */
+static inline float res_top(float hz)
+{
+    float t = (log2f(hz > 1.0f ? hz : 1.0f) - 13.29f) * (1.0f / 0.81f);
+    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    return 1.0f - RES_TOP_CUT * t * (2.0f - t);
+}
 
 namespace hy
 {
@@ -1177,7 +1188,7 @@ void Engine::voiceSetup(Voice &v)
     v.c1T = c1;
     /* resonance: comes in by the knob's middle, as on the instrument (not only in the last quarter) */
     auto resCurve = [](float r) { return 1.0f - std::pow(1.0f - r, 1.6f); };
-    v.r1 = resCurve(clampf(kn[1] / 128.0f, 0.0f, 1.0f));
+    v.r1 = resCurve(clampf(kn[1] / 128.0f, 0.0f, 1.0f)) * res_top(cutHz(c1));
     v.drive = clampf(kn[2] / 128.0f, 0.0f, 1.0f);
     v.drvPost = P[P_F1_DRVPOST] > 0.5f;
     v.gateAmp = std::pow(clampf((c1 - 6.0f) / 96.0f, 0.0f, 1.0f), 1.6f);
