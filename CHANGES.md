@@ -10,6 +10,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5.24
 - Filter 1: the resonance gives out towards the very top, as an analogue filter's does - no piercing whistle with cutoff and resonance all the way up. Self-oscillation below 10 kHz plays as before. <!-- no-announce -->
 
 ## 2.5.23
