@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "ClassicPanel.h"
+#include "SwtdGesture.h"
 #include "ui/Lcd.h"
 #include "PatchFolderIO.h"
 #include "SwtdPresets.h"
@@ -677,8 +678,8 @@ void Panel::build()
         c.hp = vol;
         c.getN = [vol] { return vol->getValue(); };
         c.setN = [vol](float n) { vol->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, n)); };
-        c.begin = [vol] { vol->beginChangeGesture(); };
-        c.end = [vol] { vol->endChangeGesture(); };
+        c.begin = [vol] { swtd::gestureBegin(vol); };
+        c.end = [vol] { swtd::gestureEnd(vol); };
         c.defN = 0.7f;
     }
     /* VOICE SPREAD: the voices apart in the stereo field, a little in pitch and filter */
@@ -688,16 +689,16 @@ void Panel::build()
         c.hp = sp;
         c.getN = [sp] { return sp->getValue(); };
         c.setN = [sp](float n) { sp->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, n)); };
-        c.begin = [sp] { sp->beginChangeGesture(); };
-        c.end = [sp] { sp->endChangeGesture(); };
+        c.begin = [sp] { swtd::gestureBegin(sp); };
+        c.end = [sp] { swtd::gestureEnd(sp); };
         c.defN = 0.0f;
     }
     /* SETUP */
     auto apv = [P](const char *id) { return P->apvts.getParameter(id); };
     auto setAp = [](juce::RangedAudioParameter *q, float n) {
-        q->beginChangeGesture();
+        swtd::gestureBegin(q);
         q->setValueNotifyingHost(n);
-        q->endChangeGesture();
+        swtd::gestureEnd(q);
     };
     auto *voices = apv("voices"), *quality = apv("quality"), *hostSync = apv("host_sync");
     button({44, 392, 82, 32}, "8 VOICES", [=] { setAp(voices, 0.0f); }, [voices] { return voices->getValue() < 0.5f; }, Lit::white, 11.5f).hp = voices;
@@ -917,9 +918,9 @@ void Panel::timerCallback()
     /* LOW SPLIT: the key the processor learned goes into the parameter (saved with the project) */
     if (int ln = proc.learnedSplit.load(); ln > 0) {
         auto *q = proc.apvts.getParameter("split_note");
-        q->beginChangeGesture();
+        swtd::gestureBegin(q);
         q->setValueNotifyingHost(q->convertTo0to1((float)ln));
-        q->endChangeGesture();
+        swtd::gestureEnd(q);
         proc.learnedSplit.store(0);
     }
     /* OSC page: a knob after the oscillators (filter, amp, FX, mixer ...) moved, by hand, MIDI or automation:
