@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "PluginProcessor.h"
+#include "SwtdGesture.h"
 #include "SwtdPresets.h"
 #include <algorithm>
 #include "SwtdWelcome.h"
@@ -141,9 +142,9 @@ void HydrateProcessor::setValue(int p, float v)
 {
     auto *q = prm[p];
     float before = value(p);
-    q->beginChangeGesture();
+    swtd::gestureBegin(q);
     q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(pdef(p).lo, pdef(p).hi, v)));
-    q->endChangeGesture();
+    swtd::gestureEnd(q);
     fxTypePicked(p, before);
 }
 void HydrateProcessor::setValueInGesture(int p, float v)

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "ShapePreview.h"
@@ -550,17 +551,17 @@ void Panel::build()
     auto *P = &proc;
     auto apv = [P](const char *id) { return P->apvts.getParameter(id); };
     auto setAp = [](juce::RangedAudioParameter *q, float n) {
-        q->beginChangeGesture();
+        swtd::gestureBegin(q);
         q->setValueNotifyingHost(n);
-        q->endChangeGesture();
+        swtd::gestureEnd(q);
     };
     auto hostKnob = [this](juce::RangedAudioParameter *q, float cx, float cy, float size, const char *label, float def) {
         Ctl &c = knob(-1, cx, cy, size, label);
         c.hp = q;
         c.getN = [q] { return q->getValue(); };
         c.setN = [q](float n) { q->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, n)); };
-        c.begin = [q] { q->beginChangeGesture(); };
-        c.end = [q] { q->endChangeGesture(); };
+        c.begin = [q] { swtd::gestureBegin(q); };
+        c.end = [q] { swtd::gestureEnd(q); };
         c.defN = def;
     };
 
@@ -782,9 +783,9 @@ void Panel::timerCallback()
     /* LOW SPLIT: the key the processor learned goes into the parameter (saved with the project) */
     if (int ln = proc.learnedSplit.load(); ln > 0) {
         auto *q = proc.apvts.getParameter("split_note");
-        q->beginChangeGesture();
+        swtd::gestureBegin(q);
         q->setValueNotifyingHost(q->convertTo0to1((float)ln));
-        q->endChangeGesture();
+        swtd::gestureEnd(q);
         proc.learnedSplit.store(0);
     }
     /* OSC page: a knob after the oscillators (filter, amp, FX, mixer ...) moved, by hand, MIDI or automation:

@@ -6,6 +6,7 @@
  * mod matrix), the host's tempo and position for the arp, the synced LFOs, envelopes and delay. */
 #pragma once
 #include <memory>
+#include "SwtdGesture.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "Engine.h"
@@ -61,8 +62,8 @@ public:
         return hw::stepped(p) ? value(p) - hy::pdef(p).lo : param(p)->getValue();
     }};
     void setValue(int p, float v);             /* (from the editor: a whole gesture) */
-    void beginEdit(int p) { prm[p]->beginChangeGesture(); }
-    void endEdit(int p) { prm[p]->endChangeGesture(); }
+    void beginEdit(int p) { swtd::gestureBegin(prm[p]); }
+    void endEdit(int p) { swtd::gestureEnd(prm[p]); }
     void setValueInGesture(int p, float v);
     void fxTypePicked(int p, float before);   /* (a new FX type: its template) */
     /* the step LFOs' steps (in the patch, not host parameters) */
