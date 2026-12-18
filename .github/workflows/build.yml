@@ -97,6 +97,7 @@ jobs:
       - name: the version (DURST's)
         run: |
           v=$(sed -n 's/^project(HYDRATE VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          case "$v" in *.*.*) ;; *) v="$v.0" ;; esac   # (the MPC SDK wants X.Y.Z; the plugin versions have two numbers)
           sed -i -E "s/\"version\": \"[^\"]*\"/\"version\": \"$v\"/" mpc/plugin/plugin.json
           grep '"version"' mpc/plugin/plugin.json
       - name: build (native, arm32, arm64)
