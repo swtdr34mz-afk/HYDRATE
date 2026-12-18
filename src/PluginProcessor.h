@@ -5,6 +5,7 @@
  * (notes, velocity, poly and channel aftertouch, pitch bend, mod wheel, breath, expression, sustain, any CC for the
  * mod matrix), the host's tempo and position for the arp, the synced LFOs, envelopes and delay. */
 #pragma once
+#include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "Engine.h"
@@ -16,6 +17,9 @@
 
 class HydrateProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
+public:
+    std::shared_ptr<void> uiKeep;   /* (the editor's drawn parts, see createEditor) */
+private:
 public:
     swtd::MidiLearn midiLearn;                   /* the plugin's own MIDI learn (saved with the project) */
     swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
