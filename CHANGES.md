@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.9
 - The envelope picture keeps one scale: turning DECAY, SUSTAIN or RELEASE no longer changes the ATTACK's slope
 - Display (LIQUID, METAL, Y2K): the dot letters sit on whole pixels, no more missing dots at some window sizes (Reaper)
 - Click the display for its menu: the output as spectrum or as waveform (as ACID shows it), and the water and bubbles moving or still
