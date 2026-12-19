@@ -22,7 +22,10 @@ inline float curve(float t, float c)
 /* the envelope's stages on a time scale: each stage's width is its knob's position, so a longer decay makes
    the picture longer and leaves the attack as it is */
 struct EnvLayout {
-    float dly, atk, hld, dec, susW, rel, sus, total;
+    float dly, atk, hld, dec, susW, rel, sus;
+    float pre, fPre, fRest;                      /* (delay+attack+hold; the picture's width per unit before and after) */
+    float xOf(float t) const { return t <= pre ? t * fPre : pre * fPre + (t - pre) * fRest; }
+    float tOf(float x) const { return x <= pre * fPre ? x / fPre : pre + (x - pre * fPre) / fRest; }
 };
 inline EnvLayout envLayout(int e, const std::function<float(int)> &norm)
 {
@@ -32,10 +35,12 @@ inline EnvLayout envLayout(int e, const std::function<float(int)> &norm)
     L.dly = norm(pEnv(e, EN_DLY)) * 0.6f; L.atk = w(EN_ATK); L.hld = norm(pEnv(e, EN_HLD)) * 0.6f;
     L.dec = w(EN_DEC); L.susW = 0.5f; L.rel = w(EN_REL);
     L.sus = std::fmin(1.0f, std::fmax(0.0f, norm(pEnv(e, EN_SUS))));
-    /* the scale in three steps, like a scope's zoom: short envelopes stay readable, and a stage only changes
-       its own width (the others keep their angle) unless the whole one outgrows a step */
-    const float need = L.dly + L.atk + L.hld + L.dec + L.susW + L.rel;
-    L.total = need <= 1.6f ? 1.6f : need <= 3.0f ? 3.0f : 4.82f;
+    /* DELAY, ATTACK, HOLD at one fixed scale: turning DECAY, SUSTAIN or RELEASE never moves the ATTACK's slope (a
+       zoom that stepped with the whole length did); the rest at the same scale, squeezed only where it would not fit */
+    L.pre = L.dly + L.atk + L.hld;
+    L.fPre = 1.0f / 3.0f;
+    const float rest = L.dec + L.susW + L.rel, room = 1.0f - L.pre * L.fPre;
+    L.fRest = std::fmin(L.fPre, room / rest);
     return L;
 }
 
@@ -47,7 +52,7 @@ inline std::vector<float> envelope(int e, const std::function<float(int)> &value
     const float ca = value(pEnv(e, EN_ACRV)), cd = value(pEnv(e, EN_DCRV)), cr = value(pEnv(e, EN_RCRV));
     std::vector<float> y(129);
     for (int i = 0; i <= 128; i++) {
-        float t = (float)i / 128.0f * L.total, v;
+        float t = L.tOf((float)i / 128.0f), v;
         if (t < L.dly) v = 0.0f;
         else if ((t -= L.dly) < L.atk) v = curve(t / L.atk, ca);
         else if ((t -= L.atk) < L.hld) v = 1.0f;
@@ -71,7 +76,7 @@ inline float envelopeX(int e, float pos, const std::function<float(int)> &norm)
     float x = 0.0f;
     for (int k = 1; k < st && k <= 6; k++) x += seg[k - 1];
     x += st == 5 ? L.susW * 0.5f : seg[std::min(st, 6) - 1] * f;   /* sustain: the dot rests in its middle */
-    return std::fmin(1.0f, x / L.total);
+    return std::fmin(1.0f, L.xOf(x));
 }
 
 /* the LFO's phase (0..1, from the engine) as 0..1 across its picture (two cycles from its PHASE), -1: none */

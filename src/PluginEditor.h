@@ -113,6 +113,7 @@ private:
     void paintBackground(juce::Graphics &, float density);
     void paintDisplay(juce::Graphics &);
     void paintMainDisplay(juce::Graphics &);
+    void displayMenu();
     Ctl &knob(int param, float cx, float cy, float size, const juce::String &label);
     Ctl &button(juce::Rectangle<float> r, const juce::String &text, std::function<void()> click, std::function<bool()> on,
                 hyui::Lit lit = hyui::Lit::white, float textSize = 10.0f);
