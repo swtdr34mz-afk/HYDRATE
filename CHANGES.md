@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 3.0
 - ACID: a section moved by LAYOUT (e.g. the ARPEGGIATOR down in the filters' place) is no longer cut off - neither on the panel nor in its section zoom
 
 ## 2.10
