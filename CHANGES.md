@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.10
 - Display menu: "Water and bubbles move" off now keeps the water level still too, not only the waves and bubbles
 - ACID, LAYOUT: FILTER CONTROLS is marked like the other sections - click it to swap it with the ARPEGGIATOR (filters up top); click MODULE SELECT to swap the bottom row's sides
 
