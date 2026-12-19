@@ -24,6 +24,9 @@ enum class Skin { liquid, metal, y2k, acid };
 inline Skin skin = Skin::liquid;
 /* the steel looks (brushed panel, black inlays, no water): METAL and ACID (anthracite, acid-green light) */
 inline bool steelSkin() { return skin == Skin::metal || skin == Skin::acid; }
+/* the display's choices (right-click the display), kept for every instance: the water and its bubbles moving (off: a
+   still water line, no bubbles) and, where no page is open, the output as a scope (as ACID) instead of the spectrum */
+inline bool waterMoves = true, outputScope = false;
 void setSkin(Skin);
 juce::String skinName(Skin);
 

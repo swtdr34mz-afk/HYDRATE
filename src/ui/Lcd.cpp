@@ -82,7 +82,11 @@ void line(juce::Graphics &g, const juce::String &s, juce::Rectangle<float> box, 
     int first = 0;
     if (j.testFlags(juce::Justification::right)) first = cells - t.length();
     else if (!j.testFlags(juce::Justification::left)) first = (cells - t.length()) / 2;
-    float dw = dx * 0.86f, dh = dot * 0.86f;
+    /* every dot on the screen's own pixel grid and at least a pixel big: at some window sizes (Reaper's scaling) dots
+       between two pixels came out faint or not at all - letters looked as if dots were missing */
+    const float ps = juce::jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor()), px = 1.0f / ps;
+    auto snap = [ps](float v) { return std::round(v * ps) / ps; };
+    float dw = juce::jmax(px, snap(dx * 0.86f)), dh = juce::jmax(px, snap(dot * 0.86f));
     juce::RectangleList<float> off, on;
     for (int k = 0; k < cells; k++) {
         int ci = k - first;
@@ -90,7 +94,7 @@ void line(juce::Graphics &g, const juce::String &s, juce::Rectangle<float> box, 
         const unsigned char *gl = FONT[juce::jlimit(0, 94, ch - 32)];
         for (int row = 0; row < 7; row++)
             for (int col = 0; col < 5; col++) {
-                juce::Rectangle<float> d(x0 + ((float)k * 6.0f + (float)col) * dx, y0 + (float)row * dot, dw, dh);
+                juce::Rectangle<float> d(snap(x0 + ((float)k * 6.0f + (float)col) * dx), snap(y0 + (float)row * dot), dw, dh);
                 if (gl[row] & (1 << (4 - col))) on.addWithoutMerging(d); else off.addWithoutMerging(d);
             }
     }

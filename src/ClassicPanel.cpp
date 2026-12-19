@@ -65,6 +65,8 @@ constexpr float ROW = 613.0f, GAP = 12.0f, SMIN = 0.7f, SMAX = 1.3f;
 int order[3] = {0, 1, 2};                       /* (left to right: which column) */
 float scl[3] = {1.0f, 1.0f, 1.0f};              /* (each column's size) */
 bool orderLoaded = false;
+bool fcRight = false;                           /* (the bottom row: FILTER CONTROL on the right, MODULE SELECT left) */
+constexpr float FCB = 506.0f;                   /* (where the bottom row splits: FILTER CONTROL | MODULE SELECT) */
 juce::File layoutFile() { return winsize::file("HYDRATE").getSiblingFile("layout.txt"); }
 /* a column's strip as built: the column, half the gaps beside it, the whole top row */
 juce::Rectangle<float> colBand(int c) { auto r = colRect(c); return {r.getX() - GAP * 0.5f, 0.0f, r.getWidth() + GAP, ROW}; }
@@ -78,7 +80,8 @@ void loadOrder()
     auto s = t.size() > 0 ? t[0] : juce::String();
     if (s.length() == 3 && s.containsChar('0') && s.containsChar('1') && s.containsChar('2'))
         for (int k = 0; k < 3; k++) order[k] = s[k] - '0';
-    if (t.size() == 4) {
+    fcRight = t.contains("fcR");
+    if (t.size() >= 4) {
         float w = 0;
         for (int c = 0; c < 3; c++) w += colBand(c).getWidth() * t[c + 1].getFloatValue();
         bool ok = std::fabs(w - rowW()) < 4.0f;
@@ -92,13 +95,14 @@ void saveOrder()
     layoutFile().getParentDirectory().createDirectory();
     juce::String s = juce::String(order[0]) + juce::String(order[1]) + juce::String(order[2]);
     for (int c = 0; c < 3; c++) s << " " << juce::String(scl[c], 4);
+    if (fcRight) s << " fcR";
     layoutFile().replaceWithText(s);
 }
 bool sized() { for (int c = 0; c < 3; c++) if (std::fabs(scl[c] - 1.0f) > 0.001f) return true; return false; }
 bool orderMoved()
 {
     if (!orderLoaded) loadOrder();
-    return order[0] != 0 || order[1] != 1 || order[2] != 2 || sized();
+    return order[0] != 0 || order[1] != 1 || order[2] != 2 || sized() || fcRight;
 }
 /* column c to size s: the other two share what is left alike; false when that leaves them too small or too large */
 bool resize(int c, float s)
@@ -113,12 +117,14 @@ bool resize(int c, float s)
     return true;
 }
 float rowH() { float h = ROW; for (int c = 0; c < 3; c++) h = juce::jmax(h, ROW * scl[c]); return h; }
-/* regions: 0..2 the columns, 3 the bottom row, 4 the rest (the name, SETUP: never moved) */
-constexpr int NREG = 5;
+/* regions: 0..2 the columns, 3 the bottom row's FILTER CONTROL, 4 the rest (the name, SETUP: never moved), 5 the bottom
+   row's MODULE SELECT */
+constexpr int NREG = 6;
 juce::Rectangle<float> regBuilt(int i)
 {
     if (i < 3) return colBand(i);
-    if (i == 3) return {0.0f, ROW, (float)HydratePanel::W, (float)HydratePanel::H - ROW};
+    if (i == 3) return {0.0f, ROW, FCB, (float)HydratePanel::H - ROW};
+    if (i == 5) return {FCB, ROW, (float)HydratePanel::W - FCB, (float)HydratePanel::H - ROW};
     return {0.0f, 0.0f, rowX0(), ROW};
 }
 juce::AffineTransform regT(int i)
@@ -130,9 +136,10 @@ juce::AffineTransform regT(int i)
         auto b = colBand(i);
         return juce::AffineTransform::translation(-b.getX(), 0.0f).scaled(scl[i]).translated(x, 0.0f);
     }
-    if (i == 3) {
+    if (i == 3 || i == 5) {
         float s = ((float)HydratePanel::H - rowH()) / ((float)HydratePanel::H - ROW);
-        return juce::AffineTransform::translation(-(float)HydratePanel::W * 0.5f, -ROW).scaled(s)
+        float swap = !fcRight ? 0.0f : i == 3 ? (float)HydratePanel::W - FCB : -FCB;   /* (the two halves change places) */
+        return juce::AffineTransform::translation(swap - (float)HydratePanel::W * 0.5f, -ROW).scaled(s)
             .translated((float)HydratePanel::W * 0.5f, rowH());
     }
     return {};
@@ -716,6 +723,7 @@ void Panel::build()
         if (layoutMode) {                         /* (RESET: the first order) */
             order[0] = 0; order[1] = 1; order[2] = 2;
             scl[0] = scl[1] = scl[2] = 1.0f;
+            fcRight = false;
             saveOrder();
             relayout();
             repaint();
@@ -1055,6 +1063,11 @@ void Panel::mouseDown(const juce::MouseEvent &ev)
         dragDx = 0.0f;
         for (int c = 0; c < 3; c++)
             if (colNow(c).contains(ev.position)) dragCol = c;
+        if (dragCol < 0 && (regNow(3).contains(ev.position) || regNow(5).contains(ev.position))) {
+            fcRight = !fcRight;                          /* (the bottom row: a click swaps FILTER CONTROL's side) */
+            saveOrder();
+            relayout();
+        }
         repaint();
         return;
     }
@@ -1973,7 +1986,7 @@ void Panel::paint(juce::Graphics &g)
     g.setFont(font(Face::heavy, 22.0f).withExtraKerningFactor(0.14f));
     g.drawText("DRAG A SECTION ONTO ANOTHER TO SWAP THEM", Rectangle<float>(0, rowH() + 177.0f, (float)W, 34), Justification::centred);
     g.setFont(font(Face::label, 15.0f).withExtraKerningFactor(0.14f));
-    g.drawText("+ / - OR THE MOUSE WHEEL: A SECTION'S SIZE  -  RESET: THE FIRST LAYOUT  -  LAYOUT AGAIN: DONE",
+    g.drawText("+ / - OR THE MOUSE WHEEL: A SECTION'S SIZE  -  CLICK THE BOTTOM ROW: FILTERS LEFT / RIGHT  -  RESET: THE FIRST LAYOUT  -  LAYOUT AGAIN: DONE",
                Rectangle<float>(0, rowH() + 217.0f, (float)W, 24), Justification::centred);
     fixedDensity = 0.0f;
 }

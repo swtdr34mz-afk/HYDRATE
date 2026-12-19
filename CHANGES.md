@@ -7,6 +7,10 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The envelope picture keeps one scale: turning DECAY, SUSTAIN or RELEASE no longer changes the ATTACK's slope
+- Display (LIQUID, METAL, Y2K): the dot letters sit on whole pixels, no more missing dots at some window sizes (Reaper)
+- Click the display for its menu: the output as spectrum or as waveform (as ACID shows it), and the water and bubbles moving or still
+- ACID, LAYOUT: click the bottom row to put FILTER CONTROL on the right or back on the left
 
 ## 2.8
 - Fix: knobs and the mouse wheel send the DAW one clean automation move each (no stuck touch, no jagged curve); trackpad scrolling no longer races; the phone remote keeps the order of quick moves. <!-- no-announce -->

@@ -32,10 +32,9 @@ inline EnvLayout envLayout(int e, const std::function<float(int)> &norm)
     L.dly = norm(pEnv(e, EN_DLY)) * 0.6f; L.atk = w(EN_ATK); L.hld = norm(pEnv(e, EN_HLD)) * 0.6f;
     L.dec = w(EN_DEC); L.susW = 0.5f; L.rel = w(EN_REL);
     L.sus = std::fmin(1.0f, std::fmax(0.0f, norm(pEnv(e, EN_SUS))));
-    /* the scale in three steps, like a scope's zoom: short envelopes stay readable, and a stage only changes
-       its own width (the others keep their angle) unless the whole one outgrows a step */
-    const float need = L.dly + L.atk + L.hld + L.dec + L.susW + L.rel;
-    L.total = need <= 1.6f ? 1.6f : need <= 3.0f ? 3.0f : 4.82f;
+    /* one fixed scale (the longest each stage can be): a stage only ever changes its own width, so turning
+       DECAY, SUSTAIN or RELEASE never moves the ATTACK's slope (a zoom that stepped with the length did) */
+    L.total = 0.6f + 1.04f + 0.6f + 1.04f + 0.5f + 1.04f;
     return L;
 }
 
