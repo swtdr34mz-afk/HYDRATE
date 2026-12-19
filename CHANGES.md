@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 3.1
 - Display menu and the ACID FILTER CONTROLS swap removed again: the display shows the spectrum, the water moves as before, the bottom row has its fixed layout <!-- no-announce -->
 
 ## 3.0
