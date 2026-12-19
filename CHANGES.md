@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Display menu and the ACID FILTER CONTROLS swap removed again: the display shows the spectrum, the water moves as before, the bottom row has its fixed layout <!-- no-announce -->
 
 ## 3.0
 - ACID: a section moved by LAYOUT (e.g. the ARPEGGIATOR down in the filters' place) is no longer cut off - neither on the panel nor in its section zoom

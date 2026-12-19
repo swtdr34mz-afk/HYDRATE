@@ -829,7 +829,7 @@ void Panel::timerCallback()
         live += proc.lfoNow[l].load() * 0.3 + proc.lfoPh[l].load() * 0.07 + proc.envPos[l].load() * 0.011;
     if (proc.patchName().length() > 17)                          /* (a long name scrolls) */
         live += (double)(juce::Time::getMillisecondCounter() / 260u);
-    if (!steelSkin() && waterMoves && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
+    if (!steelSkin() && (proc.voicesNow.load() > 0 || waterLevel > 0.01f))   /* (the water moves while it plays) */
         live += juce::Time::getMillisecondCounterHiRes();
     /* only what moves by itself (voices, arp, scope, LFOs): just those places, not the whole panel */
     if (s != sig) {
@@ -927,10 +927,6 @@ bool Panel::hostMenu(const juce::MouseEvent &ev)
 
 void Panel::mouseDown(const juce::MouseEvent &ev)
 {
-    if (R_SMALL.contains(ev.position) && ctlAt(ev.position) < 0) {   /* the display: its choices */
-        displayMenu();
-        return;
-    }
     if (hostMenu(ev)) {
         active = -1;
         pressed = false;
@@ -1563,42 +1559,6 @@ void Panel::paintBackground(juce::Graphics &g, float density)
     drawSurface(g, Rectangle<float>(0, 0, (float)W, (float)H), density);
 }
 
-namespace
-{
-juce::File displayFile() { return winsize::file("HYDRATE").getSiblingFile("display.txt"); }
-}
-void loadDisplayChoices()
-{
-    auto t = juce::StringArray::fromTokens(displayFile().loadFileAsString(), " ", "");
-    hyui::waterMoves = t.size() < 1 || t[0] != "still";
-    hyui::outputScope = t.size() > 1 && t[1] == "scope";
-}
-void saveDisplayChoices()
-{
-    displayFile().replaceWithText(juce::String(hyui::waterMoves ? "moving" : "still") + " " + (hyui::outputScope ? "scope" : "spectrum"));
-}
-
-/* the display's menu (any click on it): the output as spectrum or scope, the water moving or still */
-void Panel::displayMenu()
-{
-    juce::PopupMenu m;
-    m.addSectionHeader("DISPLAY");
-    m.addItem(1, "Output: spectrum", true, !outputScope);
-    m.addItem(2, "Output: waveform (scope)", true, outputScope);
-    if (!steelSkin()) {
-        m.addSeparator();
-        m.addItem(3, "Water and bubbles move", true, waterMoves);
-    }
-    juce::Component::SafePointer<Panel> sp(this);
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(R_SMALL.toNearestInt())), [sp](int r) {
-        if (r <= 0) return;
-        if (r == 1 || r == 2) outputScope = r == 2;
-        if (r == 3) waterMoves = !waterMoves;
-        saveDisplayChoices();
-        if (sp != nullptr) sp->repaint();
-    });
-}
-
 void Panel::paintMainDisplay(juce::Graphics &g)
 {
     using namespace juce;
@@ -1672,16 +1632,6 @@ void Panel::paintMainDisplay(juce::Graphics &g)
             ys = shape::lfo(lfoI, val, nrm);
         /* LIVE: where the newest voice (or a free LFO) is right now */
         markX = envI >= 0 ? shape::envelopeX(envI, proc.envPos[envI].load(), nrm) : shape::lfoX(lfoI, proc.lfoPh[lfoI].load(), nrm);
-    } else if (outputScope) {
-        /* the output as a scope (the display's menu; as ACID shows it): a cycle found at a rising zero crossing */
-        int start = 0;
-        for (int i = 1; i < 256; i++)
-            if (proc.scopeCopy(i - 1) <= 0.0f && proc.scopeCopy(i) > 0.0f) { start = i; break; }
-        float pk = 0.05f;
-        for (int i = 0; i < 256; i++)
-            pk = jmax(pk, std::fabs(proc.scopeCopy(start + i)));
-        for (int i = 0; i <= 128; i++)
-            ys.push_back(proc.scopeCopy(start + i * 2) / pk);
     } else {
         /* the output's spectrum: 19 bands from 50 Hz to 16 kHz (Goertzel over the last 512 samples, Hann window) */
         const int NB = 19;
@@ -1702,7 +1652,7 @@ void Panel::paintMainDisplay(juce::Graphics &g)
         }
         lcd::spectrum(g, wv, specLev, specPeak, NB);
     }
-    if (oscView || shapeView || (outputScope && !ys.empty())) {
+    if (oscView || shapeView) {
         lcd::curve(g, wv, 3.0f, [&ys](float x) {
             float f = x * (float)(ys.size() - 1);
             int i = juce::jlimit(0, (int)ys.size() - 1, (int)f);
@@ -1746,15 +1696,12 @@ void Panel::paintWater(juce::Graphics &g)
     using namespace juce;
     float pk = 0.0f;
     for (int i = 0; i < 512; i += 4) pk = jmax(pk, std::fabs(proc.scopeCopy(i)));
-    if (waterMoves)   /* (still: the water stays at its rest level too, not only its waves and bubbles) */
-        waterLevel += (jlimit(0.0f, 1.0f, pk * 1.6f) - waterLevel) * (pk * 1.6f > waterLevel ? 0.25f : 0.04f);
-    else
-        waterLevel = 0.0f;
+    waterLevel += (jlimit(0.0f, 1.0f, pk * 1.6f) - waterLevel) * (pk * 1.6f > waterLevel ? 0.25f : 0.04f);
     if (steelSkin())
         return;
     const bool y2k = skin == Skin::y2k;
     double t = juce::Time::getMillisecondCounterHiRes() * 0.001;
-    float calm = !waterMoves ? 0.0f : proc.voicesNow.load() > 0 || waterLevel > 0.01f ? 1.0f : 0.25f;
+    float calm = proc.voicesNow.load() > 0 || waterLevel > 0.01f ? 1.0f : 0.25f;
     /* the bubbles' own clock: it runs while the water moves, by the time that really passed (no jumps) */
     float dt = lastWaterT > 0.0 ? (float)jlimit(0.0, 0.1, t - lastWaterT) : 0.0f;
     lastWaterT = t;
@@ -1786,8 +1733,6 @@ void Panel::paintWater(juce::Graphics &g)
     /* bubbles rising from the floor */
     /* (each rises its own fixed way at its own speed, wobbling; it fades as it reaches the surface and starts again
      * from the floor - its place depends on its clock alone, never on the moving water level) */
-    if (!waterMoves)
-        return;
     Random rnd(42);
     const float travel = 330.0f;
     for (int i = 0; i < 26; i++) {
@@ -2068,7 +2013,6 @@ juce::Rectangle<float> HydrateEditor::secArea(int i) const
 HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), proc(p), panel((hyui::setSkin((hyui::Skin)winsize::lastSkin("HYDRATE")), p)), cpanel(p)
 {
     hyui::printScale = 1.25f;            /* (the desktop panel's small print: larger, readable at the window's usual size) */
-    loadDisplayChoices();                /* (the display's menu: water moving or still, spectrum or scope) */
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, HydratePanel::W, HydratePanel::H);
     shade = std::make_unique<Shade>(*this);

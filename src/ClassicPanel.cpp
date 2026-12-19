@@ -65,9 +65,6 @@ constexpr float ROW = 613.0f, GAP = 12.0f, SMIN = 0.7f, SMAX = 1.3f;
 int order[3] = {0, 1, 2};                       /* (left to right: which column) */
 float scl[3] = {1.0f, 1.0f, 1.0f};              /* (each column's size) */
 bool orderLoaded = false;
-bool fcRight = false;
-bool fcTop = false;                             /* (FILTER CONTROL and ARPEGGIATOR swapped: the filters up top) */                           /* (the bottom row: FILTER CONTROL on the right, MODULE SELECT left) */
-constexpr float FCB = 506.0f;                   /* (where the bottom row splits: FILTER CONTROL | MODULE SELECT) */
 juce::File layoutFile() { return winsize::file("HYDRATE").getSiblingFile("layout.txt"); }
 /* a column's strip as built: the column, half the gaps beside it, the whole top row */
 juce::Rectangle<float> colBand(int c) { auto r = colRect(c); return {r.getX() - GAP * 0.5f, 0.0f, r.getWidth() + GAP, ROW}; }
@@ -81,9 +78,7 @@ void loadOrder()
     auto s = t.size() > 0 ? t[0] : juce::String();
     if (s.length() == 3 && s.containsChar('0') && s.containsChar('1') && s.containsChar('2'))
         for (int k = 0; k < 3; k++) order[k] = s[k] - '0';
-    fcRight = t.contains("fcR");
-    fcTop = t.contains("fcT");
-    if (t.size() >= 4) {
+    if (t.size() == 4) {
         float w = 0;
         for (int c = 0; c < 3; c++) w += colBand(c).getWidth() * t[c + 1].getFloatValue();
         bool ok = std::fabs(w - rowW()) < 4.0f;
@@ -97,15 +92,13 @@ void saveOrder()
     layoutFile().getParentDirectory().createDirectory();
     juce::String s = juce::String(order[0]) + juce::String(order[1]) + juce::String(order[2]);
     for (int c = 0; c < 3; c++) s << " " << juce::String(scl[c], 4);
-    if (fcRight) s << " fcR";
-    if (fcTop) s << " fcT";
     layoutFile().replaceWithText(s);
 }
 bool sized() { for (int c = 0; c < 3; c++) if (std::fabs(scl[c] - 1.0f) > 0.001f) return true; return false; }
 bool orderMoved()
 {
     if (!orderLoaded) loadOrder();
-    return order[0] != 0 || order[1] != 1 || order[2] != 2 || sized() || fcRight || fcTop;
+    return order[0] != 0 || order[1] != 1 || order[2] != 2 || sized();
 }
 /* column c to size s: the other two share what is left alike; false when that leaves them too small or too large */
 bool resize(int c, float s)
@@ -120,51 +113,31 @@ bool resize(int c, float s)
     return true;
 }
 float rowH() { float h = ROW; for (int c = 0; c < 3; c++) h = juce::jmax(h, ROW * scl[c]); return h; }
-/* regions: 0..2 the columns, 3 the bottom row's FILTER CONTROL, 4 the rest (the name, SETUP: never moved), 5 the bottom
-   row's MODULE SELECT */
-constexpr int NREG = 6;
+/* regions: 0..2 the columns, 3 the bottom row, 4 the rest (the name, SETUP: never moved) */
+constexpr int NREG = 5;
 juce::Rectangle<float> regBuilt(int i)
 {
     if (i < 3) return colBand(i);
-    if (i == 3) return {0.0f, ROW, FCB, (float)HydratePanel::H - ROW};
-    if (i == 5) return {FCB, ROW, (float)HydratePanel::W - FCB, (float)HydratePanel::H - ROW};
+    if (i == 3) return {0.0f, ROW, (float)HydratePanel::W, (float)HydratePanel::H - ROW};
     return {0.0f, 0.0f, rowX0(), ROW};
-}
-juce::AffineTransform baseT(int i);
-/* source drawn into target: as large as fits, centred */
-juce::AffineTransform fitInto(juce::Rectangle<float> src, juce::Rectangle<float> dst)
-{
-    float s = juce::jmin(dst.getWidth() / src.getWidth(), (dst.getHeight() - 7.0f) / src.getHeight());   /* (the 7 below: never past the panel's foot) */
-    return juce::AffineTransform::translation(-src.getX(), -src.getY()).scaled(s)
-        .translated(dst.getX() + (dst.getWidth() - src.getWidth() * s) * 0.5f, dst.getY() + 7.0f);   /* (centred across, from the top like the others: the sections sit 14 under their band, the bottom row 7) */
 }
 juce::AffineTransform regT(int i)
 {
     if (!orderLoaded) loadOrder();
-    if (fcTop && (i == 1 || i == 3)) {                  /* (FILTER CONTROL in ARPEGGIATOR's place, and back) */
-        const int o = i == 1 ? 3 : 1;
-        return fitInto(regBuilt(i), regBuilt(o).transformedBy(baseT(o)));
-    }
-    return baseT(i);
-}
-juce::AffineTransform baseT(int i)
-{
     if (i < 3) {
         float x = rowX0();
         for (int k = 0; k < 3 && order[k] != i; k++) x += colBand(order[k]).getWidth() * scl[order[k]];
         auto b = colBand(i);
         return juce::AffineTransform::translation(-b.getX(), 0.0f).scaled(scl[i]).translated(x, 0.0f);
     }
-    if (i == 3 || i == 5) {
+    if (i == 3) {
         float s = ((float)HydratePanel::H - rowH()) / ((float)HydratePanel::H - ROW);
-        float swap = !fcRight ? 0.0f : i == 3 ? (float)HydratePanel::W - FCB : -FCB;   /* (the two halves change places) */
-        return juce::AffineTransform::translation(swap - (float)HydratePanel::W * 0.5f, -ROW).scaled(s)
+        return juce::AffineTransform::translation(-(float)HydratePanel::W * 0.5f, -ROW).scaled(s)
             .translated((float)HydratePanel::W * 0.5f, rowH());
     }
     return {};
 }
 juce::Rectangle<float> regNow(int i) { return regBuilt(i).transformedBy(regT(i)); }
-juce::Rectangle<float> colRectNow3() { return R_FC.transformedBy(regT(3)); }
 int regOf(juce::Point<float> builtAt)
 {
     for (int i = 0; i < NREG; i++)
@@ -743,8 +716,6 @@ void Panel::build()
         if (layoutMode) {                         /* (RESET: the first order) */
             order[0] = 0; order[1] = 1; order[2] = 2;
             scl[0] = scl[1] = scl[2] = 1.0f;
-            fcRight = false;
-            fcTop = false;
             saveOrder();
             relayout();
             repaint();
@@ -1077,25 +1048,13 @@ void Panel::mouseDown(const juce::MouseEvent &ev)
         pressed = false;
         for (int c = 0; c < 3; c++)
             for (int k = 0; k < 2; k++)
-                if (!(fcTop && c == 1) && sizeBtn(c, k).expanded(4.0f).contains(ev.position)) {
+                if (sizeBtn(c, k).expanded(4.0f).contains(ev.position)) {
                     if (resize(c, scl[c] + (k == 0 ? -0.05f : 0.05f))) { saveOrder(); relayout(); }
                     return;
                 }
         dragDx = 0.0f;
-        if (regNow(3).contains(ev.position)) {          /* (FILTER CONTROL: a click swaps it with the ARPEGGIATOR) */
-            fcTop = !fcTop;
-            saveOrder();
-            relayout();
-            repaint();
-            return;
-        }
         for (int c = 0; c < 3; c++)
-            if (c != (fcTop ? 1 : -1) && colNow(c).contains(ev.position)) dragCol = c;
-        if (dragCol < 0 && regNow(5).contains(ev.position)) {
-            fcRight = !fcRight;                          /* (MODULE SELECT: a click swaps the bottom row's sides) */
-            saveOrder();
-            relayout();
-        }
+            if (colNow(c).contains(ev.position)) dragCol = c;
         repaint();
         return;
     }
@@ -1965,19 +1924,7 @@ void Panel::paint(juce::Graphics &g)
     /* LAYOUT: the columns marked, each with its size; the one dragged under the mouse */
     g.setColour(Colour(0x99000000));
     g.fillRect(Rectangle<float>(0, 0, (float)W, (float)H).withTrimmedTop(rowH()));
-    {   /* FILTER CONTROL, marked like the columns: a click swaps it with the ARPEGGIATOR */
-        auto r = regNow(3);
-        if (!fcTop) {
-            Graphics::ScopedSaveState s(g);   /* (lit again where the row is darkened) */
-            g.reduceClipRegion(r.getSmallestIntegerContainer());
-            g.addTransform(regT(3));
-            paintAll(g);
-        }
-        g.setColour(col::orangeLit.withAlpha(0.9f));
-        g.drawRoundedRectangle(colRectNow3().reduced(2.0f), 6.0f, 3.0f);
-    }
     for (int c = 0; c < 3; c++) {
-        if (fcTop && c == 1) continue;                   /* (the ARPEGGIATOR down in the filters' place: not a column now) */
         auto r = colNow(c);
         g.setColour(col::orangeLit.withAlpha(c == dragCol ? 0.25f : 0.9f));
         g.drawRoundedRectangle(r.reduced(2.0f), 6.0f, 3.0f);
@@ -2026,7 +1973,7 @@ void Panel::paint(juce::Graphics &g)
     g.setFont(font(Face::heavy, 22.0f).withExtraKerningFactor(0.14f));
     g.drawText("DRAG A SECTION ONTO ANOTHER TO SWAP THEM", Rectangle<float>(0, rowH() + 177.0f, (float)W, 34), Justification::centred);
     g.setFont(font(Face::label, 15.0f).withExtraKerningFactor(0.14f));
-    g.drawText("+ / - : A SECTION'S SIZE  -  CLICK FILTER CONTROLS: SWAP WITH ARPEGGIATOR  -  CLICK MODULE SELECT: BOTTOM ROW LEFT / RIGHT  -  RESET  -  LAYOUT AGAIN: DONE",
+    g.drawText("+ / - OR THE MOUSE WHEEL: A SECTION'S SIZE  -  RESET: THE FIRST LAYOUT  -  LAYOUT AGAIN: DONE",
                Rectangle<float>(0, rowH() + 217.0f, (float)W, 24), Justification::centred);
     fixedDensity = 0.0f;
 }
@@ -2075,11 +2022,8 @@ void Panel::paintAll(juce::Graphics &g)
             const float zd = jmin(density, 8.0f);
             zoomCache = Image(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zd)), jmax(1, (int)std::ceil(zoomR.getHeight() * zd)), false);
             Graphics zg(zoomCache);
-            /* (a section moved by LAYOUT is drawn smaller or larger than built: its built area at the pixels its shown
-               size needs - sized by the built area it came out cut off) */
-            const float sc = zoomB.getWidth() > 0.0f ? zoomR.getWidth() / zoomB.getWidth() : 1.0f;
-            zg.addTransform(AffineTransform::translation(-zoomB.getX(), -zoomB.getY()).scaled(zd * sc));
-            paintBackground(zg, zd * sc);
+            zg.addTransform(AffineTransform::translation(-zoomB.getX(), -zoomB.getY()).scaled(zd));
+            paintBackground(zg, zd);
         }
         g.drawImage(zoomCache, zoomB, RectanglePlacement::stretchToFit);
     }
