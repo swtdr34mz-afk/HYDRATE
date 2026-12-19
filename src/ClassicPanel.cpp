@@ -134,7 +134,7 @@ juce::AffineTransform baseT(int i);
 /* source drawn into target: as large as fits, centred */
 juce::AffineTransform fitInto(juce::Rectangle<float> src, juce::Rectangle<float> dst)
 {
-    float s = juce::jmin(dst.getWidth() / src.getWidth(), dst.getHeight() / src.getHeight());
+    float s = juce::jmin(dst.getWidth() / src.getWidth(), (dst.getHeight() - 7.0f) / src.getHeight());   /* (the 7 below: never past the panel's foot) */
     return juce::AffineTransform::translation(-src.getX(), -src.getY()).scaled(s)
         .translated(dst.getX() + (dst.getWidth() - src.getWidth() * s) * 0.5f, dst.getY() + 7.0f);   /* (centred across, from the top like the others: the sections sit 14 under their band, the bottom row 7) */
 }
@@ -2075,8 +2075,11 @@ void Panel::paintAll(juce::Graphics &g)
             const float zd = jmin(density, 8.0f);
             zoomCache = Image(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zd)), jmax(1, (int)std::ceil(zoomR.getHeight() * zd)), false);
             Graphics zg(zoomCache);
-            zg.addTransform(AffineTransform::translation(-zoomB.getX(), -zoomB.getY()).scaled(zd));
-            paintBackground(zg, zd);
+            /* (a section moved by LAYOUT is drawn smaller or larger than built: its built area at the pixels its shown
+               size needs - sized by the built area it came out cut off) */
+            const float sc = zoomB.getWidth() > 0.0f ? zoomR.getWidth() / zoomB.getWidth() : 1.0f;
+            zg.addTransform(AffineTransform::translation(-zoomB.getX(), -zoomB.getY()).scaled(zd * sc));
+            paintBackground(zg, zd * sc);
         }
         g.drawImage(zoomCache, zoomB, RectanglePlacement::stretchToFit);
     }
