@@ -1746,7 +1746,10 @@ void Panel::paintWater(juce::Graphics &g)
     using namespace juce;
     float pk = 0.0f;
     for (int i = 0; i < 512; i += 4) pk = jmax(pk, std::fabs(proc.scopeCopy(i)));
-    waterLevel += (jlimit(0.0f, 1.0f, pk * 1.6f) - waterLevel) * (pk * 1.6f > waterLevel ? 0.25f : 0.04f);
+    if (waterMoves)   /* (still: the water stays at its rest level too, not only its waves and bubbles) */
+        waterLevel += (jlimit(0.0f, 1.0f, pk * 1.6f) - waterLevel) * (pk * 1.6f > waterLevel ? 0.25f : 0.04f);
+    else
+        waterLevel = 0.0f;
     if (steelSkin())
         return;
     const bool y2k = skin == Skin::y2k;
