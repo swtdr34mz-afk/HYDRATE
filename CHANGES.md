@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- ACID: a section moved by LAYOUT (e.g. the ARPEGGIATOR down in the filters' place) is no longer cut off - neither on the panel nor in its section zoom
 
 ## 2.10
 - Display menu: "Water and bubbles move" off now keeps the water level still too, not only the waves and bubbles
