@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 3.2
 - New: a red dot at every modulated knob shows where the envelope, LFO or macro has it right now, while a note plays - filter ENV 1 / LFO 1 and the whole mod matrix
 - New: a knob away from its INIT value has its line in colour, so you see at a glance what makes the sound
 - The point in the ENV and LFO pictures glides now instead of stepping
