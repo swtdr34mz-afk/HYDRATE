@@ -1058,6 +1058,8 @@ juce::AudioProcessorParameter *Panel::hostParamFor(const Ctl &c)
 {
     if (c.hp)
         return c.hp;
+    if (c.par)                                               /* (the filter knobs: filter 1's or filter 2's) */
+        return proc.param(c.par());
     if ((c.kind == Ctl::MKNOB || c.kind == Ctl::CELL) && c.index >= 0) {
         auto es = entries();
         if ((size_t)c.index < es.size() && es[(size_t)c.index].param >= 0)
