@@ -266,6 +266,35 @@ int main(int argc, char **argv)
             he->zoomTo(sec);
             std::printf("zoomed to section %d\n", he->zoomedSection());
         }
+    if (std::getenv("MODDOT")) {                         /* MODDOT=1: a note plays with ENV 1 and LFO 1 on the filter, LFO 2 on others: the red dots */
+        using namespace hy;
+        proc.setValue(P_F1_CUT, 50.0f);
+        proc.setValue(P_F1_ENV, 24.0f);
+        proc.setValue(P_F1_LFO, 10.0f);
+        const int to[3] = {dstOfParam(P_F1_RES), dstOfParam(P_MC_VAL1), dstOfParam(P_F1_DRIVE)};
+        for (int i = 0; i < 3; i++) {
+            proc.setValue(pMod(i, MM_SRC), (float)(SRC_LFO1 + (i ? 1 : 0)));
+            proc.setValue(pMod(i, MM_DST), (float)to[i]);
+            proc.setValue(pMod(i, MM_DEPTH), i == 2 ? 60.0f : 40.0f);
+        }
+        proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+        proc.prepareToPlay(48000.0, 512);
+        juce::AudioBuffer<float> buf(2, 512);
+        auto pulse = [&] {
+            for (auto *ch : ed->getChildren())
+                if (auto *panel = dynamic_cast<HydratePanel *>(ch)) panel->pulse();
+                else if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch)) cp->pulse();
+        };
+        const int blocks = juce::jmax(2, std::atoi(std::getenv("MODDOT")));
+        for (int b = 0; b < blocks; b++) {
+            juce::MidiBuffer m;
+            if (b == 0) m.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8)110), 0);
+            buf.clear();
+            proc.processBlock(buf, m);
+        }
+        pulse();
+        std::printf("mod dots: cutoff %.3f, resonance %.3f, drive %.3f, macro 1 %.3f, volume of osc 1 %.3f\n", proc.modShown(P_F1_CUT), proc.modShown(P_F1_RES), proc.modShown(P_F1_DRIVE), proc.modShown(P_MC_VAL1), proc.modShown(P_MX_VOL1));
+    }
     auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, scale);
     juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(out);
     f.deleteFile();

@@ -668,7 +668,7 @@ void drawKnobBody(juce::Graphics &g, juce::Rectangle<float> r)
     g.drawImage(img, juce::Rectangle<float>(r.getX() - pad * px, r.getY() - pad * px, img.getWidth() * px, img.getHeight() * px),
                 juce::RectanglePlacement::stretchToFit);
 }
-void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos)
+void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, bool changed)
 {
     using namespace juce;
     auto c = r.getCentre();
@@ -682,8 +682,16 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos)
     g.drawLine(c.x + s * R * 0.30f + 0.5f, c.y + co * R * 0.30f + 0.8f, c.x + s * R * 0.70f + 0.5f, c.y + co * R * 0.70f + 0.8f, w);
     g.setColour(Colour(0xff06202b));
     g.drawLine(c.x + s * R * 0.30f, c.y + co * R * 0.30f, c.x + s * R * 0.70f, c.y + co * R * 0.70f, w);
-    g.setColour(Colours::white.withAlpha(0.8f));
-    g.drawLine(c.x + s * R * 0.84f, c.y + co * R * 0.84f, c.x + s * R * 0.98f, c.y + co * R * 0.98f, juce::jmax(1.4f, R * 0.045f));
+    if (changed) {                                       /* paint in the groove, and the light through it */
+        g.setColour(col::blueLit.withAlpha(0.30f));
+        g.drawLine(c.x + s * R * 0.28f, c.y + co * R * 0.28f, c.x + s * R * 0.73f, c.y + co * R * 0.73f, w * 2.4f);
+        g.setColour(Colour(0xff06202b));
+        g.drawLine(c.x + s * R * 0.28f, c.y + co * R * 0.28f, c.x + s * R * 0.73f, c.y + co * R * 0.73f, w * 1.7f);
+        g.setColour(col::blueLit);
+        g.drawLine(c.x + s * R * 0.31f, c.y + co * R * 0.31f, c.x + s * R * 0.70f, c.y + co * R * 0.70f, w * 1.15f);
+    }
+    g.setColour(changed ? col::blueLit : Colours::white.withAlpha(0.8f));
+    g.drawLine(c.x + s * R * 0.84f, c.y + co * R * 0.84f, c.x + s * R * 0.98f, c.y + co * R * 0.98f, juce::jmax(1.4f, R * (changed ? 0.07f : 0.045f)));
 }
 void drawLedRing(juce::Graphics &g, juce::Point<float> c, float radius, float pos, bool bipolar, bool active)
 {

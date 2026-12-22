@@ -39,6 +39,8 @@ Engine::Engine()
 {
     for (int i = 0; i < 128; i++)
         qmap[i] = (int8_t)i;
+    for (auto &m : modPos)
+        m.store(-1.0f, std::memory_order_relaxed);
     patchInit(pat);
     for (int i = 0; i < MAXV; i++) {
         V[i].idx = i;
@@ -1957,6 +1959,7 @@ void Engine::chunk()
         }
     }
     /* the global parameters: as the newest voice has them, or with no voice the shared sources' */
+    shownV = newest;
     if (newest >= 0)
         gval = V[newest].val;
     else {
@@ -2020,6 +2023,45 @@ void Engine::render(float *L, float *R, int n)
         gpos++;
     }
 }
+void Engine::publishMod()
+{
+    uint16_t now[404];
+    int n = 0;
+    auto put = [&](int p, float x) {
+        modPos[p].store(clampf(x, 0.0f, 1.0f), std::memory_order_relaxed);
+        for (int i = 0; i < n; i++)
+            if (now[i] == p)
+                return;
+        if (n < 404)
+            now[n++] = (uint16_t)p;
+    };
+    if (shownV >= 0 && V[shownV].active) {
+        const Voice &v = V[shownV];
+        const float *P = v.val;
+        for (int i = 0; i < v.nDirty; i++)       /* the matrix and the macros */
+            put(v.dirty[i], toNorm(v.dirty[i], P[v.dirty[i]]));
+        /* the filters' own ENV 1 and LFO 1 amounts (as in voiceSetup) */
+        for (int f = 0; f < 2; f++) {
+            const int cut = f ? P_F2_CUT : P_F1_CUT;
+            const float ea = P[f ? P_F2_ENV : P_F1_ENV], la = P[f ? P_F2_LFO : P_F1_LFO], ve = P[f ? P_F2_VEL : P_F1_VEL];
+            if (ea == 0.0f && la == 0.0f)
+                continue;
+            const float vs = ve >= 0.0f ? 1.0f - ve / 64.0f * (1.0f - v.vel) : 1.0f + ve / 64.0f * v.vel;
+            const float c = P[cut] + v.src[SRC_ENV1] * ea * 2.0f * vs + v.src[SRC_LFO1] * la;
+            put(cut, toNorm(cut, clampf(c, pdef(cut).lo, pdef(cut).hi)));
+        }
+    }
+    for (int i = 0; i < nModList; i++) {
+        bool still = false;
+        for (int k = 0; k < n; k++)
+            still |= now[k] == modList[i];
+        if (!still)
+            modPos[modList[i]].store(-1.0f, std::memory_order_relaxed);
+    }
+    nModList = n;
+    std::memcpy(modList, now, (size_t)n * sizeof now[0]);
+}
+
 bool Engine::liveWave(int o, float *y) const
 {
     /* (the UI timer: only atomics the audio thread sets, no voice fields read across threads) */
