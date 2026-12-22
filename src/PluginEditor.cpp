@@ -914,6 +914,8 @@ juce::AudioProcessorParameter *Panel::hostParamFor(const Ctl &c)
 {
     if (c.hp)
         return c.hp;
+    if (c.par)                                               /* (the filter knobs: filter 1's or filter 2's) */
+        return proc.param(c.par());
     if ((c.kind == Ctl::MKNOB || c.kind == Ctl::CELL) && c.index >= 0) {
         auto es = entries();
         if ((size_t)c.index < es.size() && es[(size_t)c.index].param >= 0)
@@ -2079,7 +2081,7 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     fit = juce::jlimit(0.4, 1.6, fit);
     /* the size it was left at: this project's, else the last one used anywhere (read before the limits below,
      * which resize the empty window and would otherwise overwrite it with the smallest size) */
-    double s = proc.uiScaleSet ? (double)proc.uiScale.load() : winsize::last("HYDRATE", juce::jmin(fit, 1.0));
+    double s = proc.uiScaleSet ? (double)proc.uiScale.load() : winsize::last("HYDRATE", juce::jmin(1.0, 0.7 * area.getWidth() / W, 0.7 * area.getHeight() / H));
     setResizable(true, true);
     s = juce::jlimit(0.4, fit, s);
     sized = true;
