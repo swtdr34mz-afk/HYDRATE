@@ -117,6 +117,39 @@ int main()
         run(e, 256);
         CHECK(!e.liveWave(0, y), "live wave: the still picture after the key is let go");
     }
+    /* MOD DOTS: the filter's ENV 1 and a matrix route show while a note plays, nothing else; gone with the note */
+    {
+        patchInit(p);
+        p.v[P_F1_CUT] = 40.0f;
+        p.v[P_F1_ENV] = 20.0f;
+        p.v[pMod(0, MM_SRC)] = (float)SRC_LFO1;
+        p.v[pMod(0, MM_DST)] = (float)dstOfParam(P_F1_RES);
+        p.v[pMod(0, MM_DEPTH)] = 64.0f;
+        p.v[P_F1_RES] = 64.0f;
+        Engine e;
+        e.prepare(48000.0f);
+        e.setVoices(8);
+        e.setPatch(p);
+        run(e, 512);
+        e.publishMod();
+        CHECK(e.modShown(P_F1_CUT) < 0.0f && e.modShown(P_F1_RES) < 0.0f, "mod dots: none before a note");
+        e.noteOn(60, 0.9f);
+        float lo = 2.0f, hi = -1.0f, cut = -1.0f;
+        for (int i = 0; i < 400; i++) {
+            run(e, 512);
+            e.publishMod();
+            const float r = e.modShown(P_F1_RES);
+            if (r >= 0.0f) lo = std::min(lo, r), hi = std::max(hi, r);
+            cut = std::max(cut, e.modShown(P_F1_CUT));
+        }
+        CHECK(hi - lo > 0.3f && hi <= 1.0f, "mod dots: LFO 1 moves RESONANCE (%.3f .. %.3f)", lo, hi);
+        CHECK(cut > toNorm(P_F1_CUT, 40.0f) + 0.05f, "mod dots: ENV 1 raises CUTOFF (%.3f)", cut);
+        CHECK(e.modShown(P_F2_CUT) < 0.0f && e.modShown(P_DL_WET) < 0.0f, "mod dots: only what is modulated");
+        e.noteOff(60);
+        run(e, 48000 * 6);
+        e.publishMod();
+        CHECK(e.modShown(P_F1_CUT) < 0.0f && e.modShown(P_F1_RES) < 0.0f, "mod dots: gone with the note");
+    }
     /* AMP ENV 2 Amount: 100% (default) - ENV 2 with sustain 0 fades the held note out; 0% - a gate, it keeps sounding
        while held and stops after the release */
     for (float amt : {128.0f, 0.0f}) {

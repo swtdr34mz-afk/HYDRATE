@@ -79,6 +79,7 @@ public:
     /* what the engine shows */
     std::atomic<float> voiceLevel[hy::MAXV] = {};
     std::atomic<float> lfoNow[5] = {}, envNow[5] = {}, envPos[5] = {}, lfoPh[5] = {};
+    float modShown(int p) const { return engine.modShown(p); }   /* (where the modulation has a knob now, -1: nowhere) */
     std::atomic<float> bpmNow{120.0f};
     std::atomic<bool> beatNow{false};
     std::atomic<int> arpStep{-1};

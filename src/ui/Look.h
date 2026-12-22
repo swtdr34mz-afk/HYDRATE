@@ -53,7 +53,7 @@ void drawMetal(juce::Graphics &, juce::Rectangle<float> r, float density);
 void drawSurface(juce::Graphics &, juce::Rectangle<float> r, float density);
 /* an aluminium knob (the cap kept as a picture per size): pos 0..1; pointer drawn on it */
 void drawKnobBody(juce::Graphics &, juce::Rectangle<float> r);
-void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos);
+void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos, bool changed = false);   /* (changed: away from the INIT patch, the line in colour) */
 /* an encoder's LED ring: 15 dots, lit to pos (bipolar: from the top) */
 void drawLedRing(juce::Graphics &, juce::Point<float> c, float radius, float pos, bool bipolar, bool active);
 /* a button: black, its legend lit (white, orange or blue) when on */

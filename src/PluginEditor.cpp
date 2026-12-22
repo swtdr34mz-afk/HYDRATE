@@ -517,6 +517,7 @@ Panel::Ctl &Panel::knob(int p, float cx, float cy, float size, const juce::Strin
     c.label = label;
     if (p >= 0) {
         c.hp = proc.param(p);
+        c.par = [p] { return p; };
         Entry e = param(p);
         c.getN = e.getN;
         c.setN = e.setN;
@@ -742,6 +743,7 @@ void Panel::build()
             static const int F2[5] = {P_F2_CUT, P_F2_RES, P_F2_MORPH, P_F2_ENV, P_F2_LFO};
             return filterSel ? F2[k] : F1[k];
         };
+        c.par = pick;
         c.getN = [this, pick] { int p = pick(); return toNorm(p, proc.value(p)); };
         c.setN = [this, pick](float n) { int p = pick(); proc.setValueInGesture(p, fromNorm(p, n)); };
         c.begin = [this, pick] { proc.beginEdit(pick()); };
@@ -766,7 +768,7 @@ HydratePanel::HydratePanel(HydrateProcessor &p) : proc(p)
     setLookAndFeel(&look);
     setOpaque(true);
     build();
-    startTimerHz(30);
+    startTimerHz(60);
 }
 HydratePanel::~HydratePanel()
 {
@@ -780,6 +782,9 @@ HydratePanel::~HydratePanel()
 
 void Panel::timerCallback()
 {
+    motion();
+    if (++tick & 1u)                                     /* (all the rest: 30 times a second) */
+        return;
     /* LOW SPLIT: the key the processor learned goes into the parameter (saved with the project) */
     if (int ln = proc.learnedSplit.load(); ln > 0) {
         auto *q = proc.apvts.getParameter("split_note");
@@ -810,6 +815,8 @@ void Panel::timerCallback()
             s += c.on() ? (double)(k % 53 + 1) * 1.7 : 0.0;
     }
     auto es = entries();
+    for (size_t i = 0; i < 8; i++)
+        mkPar[i] = i < es.size() ? es[i].param : -1;
     for (size_t i = 0; i < es.size(); i++) {
         if (es[i].getN)
             s += es[i].getN() * (double)(i * 31 + 7);
@@ -842,12 +849,45 @@ void Panel::timerCallback()
     }
 }
 
+void Panel::motion()
+{
+    if (!isShowing() && tick != 0)
+        return;
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const bool plays = proc.voicesNow.load() > 0;
+    dotDrawn.resize(ctls.size(), -1.0f);
+    for (size_t i = 0; i < ctls.size(); i++) {
+        const Ctl &c = ctls[i];
+        const int p = c.kind == Ctl::KNOB && c.par ? c.par() : c.kind == Ctl::MKNOB && c.index >= 0 && c.index < 8 ? mkPar[c.index] : -1;
+        if (p >= 0 && p < NPARAM)
+            dots[(size_t)p].feed(plays ? proc.modShown(p) : -1.0f, now);
+        const float at = dotOf(p);
+        if (at == dotDrawn[i] || (at >= 0.0f && dotDrawn[i] >= 0.0f && std::fabs(at - dotDrawn[i]) < 0.0012f))
+            continue;                                    /* (only what moves is drawn again) */
+        dotDrawn[i] = at;
+        repaint(c.r.expanded(24.0f).getSmallestIntegerContainer());
+    }
+    /* the ENV / LFO picture's point */
+    const int envI = module >= M_ENV1 && module < M_ENV1 + 5 ? module - M_ENV1 : -1;
+    const int lfoI = module >= M_LFO1 && module < M_LFO1 + 5 ? module - M_LFO1 : -1;
+    if (markModule != (int)module) {
+        markModule = (int)module;
+        mark.clear();
+    }
+    float x = -1.0f;
+    if (envI >= 0 || lfoI >= 0) {
+        auto nrm = [this](int q) { const ParamDef &d = pdef(q); return d.hi > d.lo ? (proc.value(q) - d.lo) / (d.hi - d.lo) : 0.0f; };
+        x = envI >= 0 ? shape::envelopeX(envI, proc.envPos[envI].load(), nrm) : shape::lfoX(lfoI, proc.lfoPh[lfoI].load(), nrm);
+    }
+    mark.feed(x, now, true);
+    if (mark.shown != markDrawn) {
+        markDrawn = mark.shown;
+        repaint(R_SMALL.expanded(6.0f).getSmallestIntegerContainer());
+    }
+}
+
 void Panel::repaintLive()
 {
-    if (!zoomR.isEmpty()) {
-        repaint();
-        return;
-    }
     static const juce::Rectangle<float> L[] = {
         R_DISP.expanded(6.0f), R_SMALL.expanded(6.0f), R_MAIN.expanded(6.0f), R_FDISP.expanded(6.0f),
         {1206.0f, 110.0f, 104.0f, 40.0f},
@@ -1631,7 +1671,7 @@ void Panel::paintMainDisplay(juce::Graphics &g)
         else
             ys = shape::lfo(lfoI, val, nrm);
         /* LIVE: where the newest voice (or a free LFO) is right now */
-        markX = envI >= 0 ? shape::envelopeX(envI, proc.envPos[envI].load(), nrm) : shape::lfoX(lfoI, proc.lfoPh[lfoI].load(), nrm);
+        markX = mark.shown;
     } else {
         /* the output's spectrum: 19 bands from 50 Hz to 16 kHz (Goertzel over the last 512 samples, Hann window) */
         const int NB = 19;
@@ -1662,17 +1702,19 @@ void Panel::paintMainDisplay(juce::Graphics &g)
             /* the playhead: a faint column and a bright point on the curve, on the display's own dot grid */
             const float dot = 3.0f;
             int cols = juce::jmax(2, (int)(wv.getWidth() / dot)), rows = juce::jmax(3, (int)(wv.getHeight() / dot));
-            int c = juce::jlimit(0, cols - 1, (int)std::lround(markX * (float)(cols - 1)));
-            float v = juce::jlimit(-1.0f, 1.0f, ys[(size_t)juce::jlimit(0, (int)ys.size() - 1, (int)(markX * (float)(ys.size() - 1)))] * 0.9f);
-            int row = juce::jlimit(0, rows - 1, (int)std::lround((1.0f - (v + 1.0f) * 0.5f) * (float)(rows - 1)));
-            float x = wv.getX() + (float)c * dot;
+            /* (between the dots too: on the grid a slow envelope went in steps) */
+            const float fx = juce::jlimit(0.0f, 1.0f, markX) * (float)(ys.size() - 1);
+            const int i0 = juce::jmin((int)ys.size() - 2, (int)fx);
+            const float v = juce::jlimit(-1.0f, 1.0f, (ys[(size_t)i0] + (ys[(size_t)i0 + 1] - ys[(size_t)i0]) * (fx - (float)i0)) * 0.9f);
+            const float row = (1.0f - (v + 1.0f) * 0.5f) * (float)(rows - 1);
+            const float x = wv.getX() + juce::jlimit(0.0f, 1.0f, markX) * (float)(cols - 1) * dot;
             g.setColour(lcd::lit.withAlpha(0.22f));
             for (int k = 0; k < rows; k++)
                 g.fillRect(x, wv.getY() + (float)k * dot, dot * 0.8f, dot * 0.8f);
             g.setColour(lcd::glow.withAlpha(0.45f));
-            g.fillEllipse(x - dot * 1.6f, wv.getY() + (float)row * dot - dot * 1.6f, dot * 4.0f, dot * 4.0f);
+            g.fillEllipse(x - dot * 1.6f, wv.getY() + row * dot - dot * 1.6f, dot * 4.0f, dot * 4.0f);
             g.setColour(lcd::lit);
-            g.fillRect(x - dot, wv.getY() + (float)(row - 1) * dot, dot * 2.8f, dot * 2.8f);
+            g.fillRect(x - dot, wv.getY() + (row - 1.0f) * dot, dot * 2.8f, dot * 2.8f);
         }
     }
     /* the name: scrolls along when it is longer than the display, as a player's title does */
@@ -1838,7 +1880,10 @@ void Panel::paint(juce::Graphics &g)
         switch (c.kind) {
         case Ctl::KNOB: {
             drawKnobBody(g, c.r);
-            drawKnobPointer(g, c.r, c.getN ? c.getN() : 0.0f);
+            const int p = c.par ? c.par() : -1;
+            const float at = c.getN ? c.getN() : 0.0f;
+            drawKnobPointer(g, c.r, at, p >= 0 && std::fabs(at - moddot::initNorm(p)) > 0.002f);
+            moddot::draw(g, c.r.getCentre(), c.r.getWidth() * 0.5f + 7.0f, at, dotOf(p));
             if (c.label.isNotEmpty() && c.r.getWidth() > 70.0f) {
             }
             break;
@@ -1849,7 +1894,8 @@ void Panel::paint(juce::Graphics &g)
             float pos = ok ? e.getN() : 0.0f;
             drawLedRing(g, c.r.getCentre(), c.r.getWidth() * 0.5f + 12.0f, pos, e.bip, ok);
             drawKnobBody(g, c.r);
-            drawKnobPointer(g, c.r, pos);
+            drawKnobPointer(g, c.r, pos, ok && e.param >= 0 && std::fabs(pos - moddot::initNorm(e.param)) > 0.002f);
+            moddot::draw(g, c.r.getCentre(), c.r.getWidth() * 0.5f + 12.0f, pos, ok ? dotOf(e.param) : -1.0f);
             break;
         }
         case Ctl::ENCODER: {

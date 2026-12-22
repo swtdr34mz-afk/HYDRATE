@@ -91,8 +91,15 @@ public:
     /* LIVE WAVE: one cycle of oscillator o (128 points over its phase) as the newest held voice plays it now;
        false when no key holds a voice (the editor then shows the still picture) */
     bool liveWave(int o, float *y128) const;
+    /* MOD DOTS: where the modulation has a parameter in the newest voice, 0..1 of its knob; -1: not modulated, or no
+       voice plays. publishMod() once a block, on the audio thread */
+    void publishMod();
+    float modShown(int p) const { return p >= 0 && p < NPARAM ? modPos[p].load(std::memory_order_relaxed) : -1.0f; }
 
 private:
+    std::atomic<float> modPos[NPARAM];
+    uint16_t modList[404] = {};        /* the ones set in the last block */
+    int nModList = 0, shownV = -1;     /* the newest voice (-1: none plays) */
     static constexpr int LIVEN = 128;
     std::atomic<float> live[3][LIVEN] = {};
     std::atomic<bool> liveOn{false};   /* the followed voice still held (set by the audio thread each block) */

@@ -4,6 +4,7 @@
  * MASTER CONTROL on the right), drawn in the steel look lit acid green. Shown by the editor in place of the panel
  * while the skin is ACID. */
 #pragma once
+#include "ModDot.h"
 #include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
@@ -66,6 +67,8 @@ public:
     int page = 0, macroSel = -1, touched = -1, filterSel = 0;
     bool modDst[hy::NMOD] = {};
 
+    void pulse() { motion(); }                           /* (the snapshot tool: no timer there) */
+
 private:
     HydrateProcessor &proc;
     hyui::Look look;
@@ -82,6 +85,7 @@ private:
         juce::String label;
         hyui::Lit lit = hyui::Lit::white;
         float textSize = 10.0f;
+        std::function<int()> par;                        /* its parameter now (the mod dot; the filter knobs change theirs) */
         juce::AudioProcessorParameter *hp = nullptr;     /* its host parameter (right click: the host's menu) */
     };
     std::vector<Ctl> ctls;
@@ -99,6 +103,15 @@ private:
     juce::Image zoomCache;
     double sig = 0.0, liveSig = 0.0;
     void repaintLive();
+    /* what moves at 60 frames a second: the mod dots, the point in the ENV / LFO picture */
+    void motion();
+    float dotOf(int p) const { return p >= 0 && p < hy::NPARAM ? dots[(size_t)p].shown : -1.0f; }
+    std::vector<moddot::Glide> dots = std::vector<moddot::Glide>((size_t)hy::NPARAM);
+    std::vector<float> dotDrawn;
+    moddot::Glide mark;
+    float markDrawn = -1.0f;
+    int markModule = -1, mkPar[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    unsigned tick = 0;
     std::vector<double> taps;
     int encAcc = 0;
 
