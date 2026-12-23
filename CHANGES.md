@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The red dot at modulated knobs is gone again - the knobs look as before
 
 ## 3.4
 - Fix: right click on the five FILTER knobs opens the MIDI learn / DAW menu. <!-- no-announce -->

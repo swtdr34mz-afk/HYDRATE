@@ -105,7 +105,7 @@ private:
     void repaintLive();
     /* what moves at 60 frames a second: the mod dots, the point in the ENV / LFO picture */
     void motion();
-    float dotOf(int p) const { return p >= 0 && p < hy::NPARAM ? dots[(size_t)p].shown : -1.0f; }
+    float dotOf(int) const { return -1.0f; }   /* (no red mod dot) */
     std::vector<moddot::Glide> dots = std::vector<moddot::Glide>((size_t)hy::NPARAM);
     std::vector<float> dotDrawn;
     moddot::Glide mark;
