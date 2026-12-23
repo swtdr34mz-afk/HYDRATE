@@ -123,6 +123,14 @@ private:
     void paintDisplay(juce::Graphics &);
     void paintModScreen(juce::Graphics &);
     void paintFlow(juce::Graphics &);
+    void paintOriginal(juce::Graphics &, float density);
+    struct Built { juce::Rectangle<float> r; juce::String label; float text; };
+    std::vector<Built> asBuilt;                          /* (the controls as build() made them: ACID's places) */
+    juce::Rectangle<float> rectOf(const char *label) const
+    {
+        for (size_t i = 0; i < asBuilt.size(); i++) if (asBuilt[i].label == label) return ctls[i].r;
+        return {};
+    }
     static void lampLight(juce::Graphics &);
     void placeModules();
     int msFirst = 0, shownSkin = -1;

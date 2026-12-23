@@ -167,17 +167,39 @@ int main(int argc, char **argv)
             if (auto *q = dynamic_cast<classic::HydratePanel *>(c)) cp = q;
         using P = classic::HydratePanel;
         struct { int m; float x, y; } B[] = {
-            {P::M_OSC1, 571, 760}, {P::M_OSC2, 571, 830}, {P::M_OSC3, 571, 900}, {P::M_MUT1, 700, 760}, {P::M_MUT2, 828, 760},
-            {P::M_MUT3, 700, 830}, {P::M_MUT4, 828, 830}, {P::M_RING, 828, 900}, {P::M_MIXER, 969, 830}, {P::M_F1, 1105, 788},
-            {P::M_F2, 1105, 872}, {P::M_AMP, 1238, 830}, {P::M_PREFX, 1369, 830}, {P::M_DELAY, 1502, 788}, {P::M_REVERB, 1502, 872},
-            {P::M_POSTFX, 1631, 830}, {P::M_ENV1, 1105, 690}, {P::M_ENV1 + 1, 1238, 690}, {P::M_ENV1 + 2, 1369, 690}, {P::M_ENV1 + 3, 1502, 690},
-            {P::M_ENV1 + 4, 1631, 690}, {P::M_LFO1, 1105, 1000}, {P::M_LFO1 + 1, 1238, 1000}, {P::M_LFO1 + 2, 1369, 1000}, {P::M_LFO1 + 3, 1502, 1000}, {P::M_LFO1 + 4, 1631, 1000}};
+            {P::M_OSC1, 576.00f, 774},
+            {P::M_OSC2, 576.00f, 846},
+            {P::M_OSC3, 576.00f, 918},
+            {P::M_RING, 576.00f, 990},
+            {P::M_MUT1, 708.75f, 774},
+            {P::M_MUT2, 841.50f, 774},
+            {P::M_MUT3, 708.75f, 846},
+            {P::M_MUT4, 841.50f, 846},
+            {P::M_MIXER, 974.25f, 846},
+            {P::M_F1, 1107.00f, 774},
+            {P::M_F2, 1107.00f, 918},
+            {P::M_AMP, 1239.75f, 846},
+            {P::M_PREFX, 1372.50f, 846},
+            {P::M_DELAY, 1505.25f, 774},
+            {P::M_REVERB, 1505.25f, 918},
+            {P::M_POSTFX, 1638.00f, 846},
+            {P::M_ENV1 + 0, 1107.00f, 702},
+            {P::M_ENV1 + 1, 1239.75f, 702},
+            {P::M_ENV1 + 2, 1372.50f, 702},
+            {P::M_ENV1 + 3, 1505.25f, 702},
+            {P::M_ENV1 + 4, 1638.00f, 702},
+            {P::M_LFO1 + 0, 1107.00f, 990},
+            {P::M_LFO1 + 1, 1239.75f, 990},
+            {P::M_LFO1 + 2, 1372.50f, 990},
+            {P::M_LFO1 + 3, 1505.25f, 990},
+            {P::M_LFO1 + 4, 1638.00f, 990},
+        };
         auto src = juce::Desktop::getInstance().getMainMouseSource();
         int bad = 0;
         const float sc = cp ? (float)cp->getWidth() / (float)P::W : 1.0f;
         if (cp == nullptr || !cp->isVisible()) bad = 1;
         else for (auto &b : B)
-            for (auto o : {juce::Point<float>(0, 0), {-40, 0}, {40, 0}, {0, -20}, {0, 20}}) {
+            for (auto o : {juce::Point<float>(0, 0), {-46, 0}, {46, 0}, {0, -15}, {0, 15}}) {
                 cp->open(P::M_HOME);
                 auto p = (juce::Point<float>(b.x, b.y) + o) * sc;
                 auto now = juce::Time::getCurrentTime();
@@ -185,6 +207,13 @@ int main(int argc, char **argv)
                 cp->mouseDown(e);
                 cp->mouseUp(e);
                 if ((int)cp->module != b.m) std::printf("%.0f,%.0f opened %d, not %d\n", b.x + o.x, b.y + o.y, (int)cp->module, b.m), bad++;
+            }
+        /* every section zooms and comes back (it crashed once: the section's place was a dangling reference) */
+        if (auto *he = dynamic_cast<HydrateEditor *>(ed.get()); he && cp)
+            for (int i = 0; i < classic::HydratePanel::sectionCount(); i++) {
+                he->zoomTo(i);
+                if (he->zoomedSection() != i) std::printf("section %d does not zoom\n", i), bad++;
+                he->zoomTo(-1);
             }
         std::printf(bad ? "flow test FAILED\n" : "flow test passed\n");
         return bad ? 1 : 0;
@@ -303,7 +332,7 @@ int main(int argc, char **argv)
                     auto now = juce::Time::getCurrentTime();
                     return juce::MouseEvent(src, p * sc, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, cp, cp, now, from * sc, now, 1, dragged);
                 };
-                juce::Point<float> b(214, 172), from(382, 110), to(1500, 110);
+                juce::Point<float> b(76, 249), from(382, 110), to(1500, 110);
                 cp->mouseDown(ev(b, b, false));
                 cp->mouseUp(ev(b, b, false));
                 if (std::atoi(l) > 1) {
