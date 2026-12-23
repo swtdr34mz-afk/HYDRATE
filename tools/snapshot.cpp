@@ -9,6 +9,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "ClassicPanel.h"
+#include "WindowSize.h"
 #include "Presets.h"
 #include "Params.h"
 #include "Fx.h"
@@ -131,6 +132,9 @@ int main(int argc, char **argv)
         std::printf(bad ? "patch test FAILED\n" : "patch test passed\n");
         return bad ? 1 : 0;
     }
+    /* the pictures for the page, the Discord post and the README (a fresh home, no look chosen yet) show ORIGINAL */
+    if (!out.startsWith("--") && !winsize::file("HYDRATE").getSiblingFile("skin.txt").existsAsFile())
+        winsize::rememberSkin("HYDRATE", 4);
     HydrateProcessor proc;
     proc.setCurrentProgram(prog);
     proc.uiScale = 1.0f;
@@ -286,6 +290,30 @@ int main(int argc, char **argv)
             else if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch))
                 cp->open((classic::HydratePanel::Module)std::atoi(argv[4]), argc > 5 ? std::atoi(argv[5]) : 0);
         }
+    else if (!out.startsWith("--"))
+        for (auto *ch : ed->getChildren())
+            if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch); cp && cp->isVisible())
+                cp->open(classic::HydratePanel::M_F1);
+    if (auto *l = std::getenv("LAYOUT"))                 /* LAYOUT=1: the LAYOUT button pressed; 2: MAIN SYSTEMS dropped onto the last column too */
+        for (auto *ch : ed->getChildren())
+            if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch); cp && cp->isVisible()) {
+                const float sc = (float)cp->getWidth() / (float)classic::HydratePanel::W;
+                auto src = juce::Desktop::getInstance().getMainMouseSource();
+                auto ev = [&](juce::Point<float> p, juce::Point<float> from, bool dragged) {
+                    auto now = juce::Time::getCurrentTime();
+                    return juce::MouseEvent(src, p * sc, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, cp, cp, now, from * sc, now, 1, dragged);
+                };
+                juce::Point<float> b(214, 172), from(382, 110), to(1500, 110);
+                cp->mouseDown(ev(b, b, false));
+                cp->mouseUp(ev(b, b, false));
+                if (std::atoi(l) > 1) {
+                    cp->mouseDown(ev(from, from, false));
+                    cp->mouseDrag(ev(to, from, true));
+                    cp->mouseUp(ev(to, from, true));
+                    cp->mouseDown(ev(b, b, false));
+                    cp->mouseUp(ev(b, b, false));
+                }
+            }
     if (auto *z = std::getenv("HYDRATE_ZOOM"))           /* the section zoom: HYDRATE_ZOOM=<section 0..6> */
         if (auto *he = dynamic_cast<HydrateEditor *>(ed.get())) {
             int sec = std::atoi(z);
