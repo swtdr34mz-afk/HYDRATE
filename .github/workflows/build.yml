@@ -17,7 +17,7 @@ on:
     inputs:
       mac_runner:
         description: the Mac to build on
-        default: macos-15-intel
+        default: macos-15
       only_mac:
         description: build the Mac alone (the fallback)
         type: boolean
@@ -53,7 +53,7 @@ jobs:
       - id: m
         shell: bash
         env:
-          MAC_RUNNER: ${{ inputs.mac_runner || 'macos-15-intel' }}
+          MAC_RUNNER: ${{ inputs.mac_runner || 'macos-15' }}
           ONLY_MAC: ${{ inputs.only_mac && 'true' || 'false' }}
           WIN_ONLY: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test')) && 'true' || 'false' }}
           WANT_MAC: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') || contains(github.event.pull_request.labels.*.name, 'mac') || (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'common/'))) && 'true' || 'false' }}
@@ -416,5 +416,5 @@ jobs:
           r=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" --jq '[.jobs[] | select(.name | test("macOS")) | .conclusion] | first // ""')
           echo "the Mac build: ${r:-none}"
           [ "$r" = success ] && exit 0
-          gh workflow run build.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH" -f mac_runner=macos-15 -f only_mac=true -f release_tag="$TAG"
-          echo "the Mac again on macos-15, into $TAG"
+          gh workflow run build.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH" -f mac_runner=macos-15-intel -f only_mac=true -f release_tag="$TAG"
+          echo "the Mac again on macos-15-intel, into $TAG"

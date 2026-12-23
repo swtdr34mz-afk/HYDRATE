@@ -192,6 +192,43 @@ int main(int argc, char **argv)
                 check("semi, up", hy::pOsc(o, hy::OS_SEMI), 2, 0.0f, 0.1f, 1.0f);
                 check("semi, down", hy::pOsc(o, hy::OS_SEMI), 2, 0.0f, -0.1f, -1.0f);
             }
+            /* every list on every page, from its first name to its last and back, one name a notch */
+            int walked = 0;
+            std::vector<bool> seen((size_t)hy::NPARAM, false);
+            for (int m = 0; m <= P::M_MOD; m++) {
+                cp->open((typename P::Module)m);
+                const int pages = cp->pages();
+                for (int pg = 0; pg < pages; pg++) {
+                    cp->open((typename P::Module)m, pg);
+                    for (int k = 0; k < 8; k++) {
+                        const auto es = cp->entries();
+                        const int q = k < (int)es.size() && es[(size_t)k].getN ? es[(size_t)k].param : -1;
+                        if (!wheel::names(q) || seen[(size_t)q]) continue;
+                        seen[(size_t)q] = true;
+                        const auto &d = hy::pdef(q);
+                        const float keep = proc.value(q);
+                        walked++;
+                        for (int dir = 1; dir >= -1; dir -= 2) {
+                            proc.setValue(q, dir > 0 ? d.lo : d.hi);
+                            int n = 0;
+                            for (float v = proc.value(q); n < 400; n++) {
+                                cp->open((typename P::Module)m, pg);
+                                if ((int)cp->entries().size() <= k || cp->entries()[(size_t)k].param != q) break;   /* (this choice changes the page) */
+                                roll(k, dir > 0 ? -0.1f : 0.1f);
+                                const float now = proc.value(q);
+                                if (now == v) {
+                                    if (v != (dir > 0 ? d.hi : d.lo)) std::printf("%s stops at %g of %g..%g\n", d.id, v, d.lo, d.hi), bad++;
+                                    break;
+                                }
+                                if (std::fabs(now - v - (float)dir) > 0.01f) { std::printf("%s: %g to %g\n", d.id, v, now); bad++; break; }
+                                v = now;
+                            }
+                        }
+                        proc.setValue(q, keep);
+                    }
+                }
+            }
+            std::printf("%d lists walked\n", walked);
         };
         for (auto *ch : ed->getChildren()) {
             if (!ch->isVisible()) continue;
