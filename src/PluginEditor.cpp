@@ -9,6 +9,7 @@
 #include "WindowSize.h"
 #include "Fx.h"
 #include "Waves.h"
+#include "Wheel.h"
 #include "ui/Lcd.h"
 #include <map>
 
@@ -1122,6 +1123,13 @@ void Panel::setZoom(juce::Rectangle<float> r, float relative)
     repaint();
 }
 
+juce::Point<float> Panel::cellKnob(int index) const
+{
+    for (const auto &c : ctls)
+        if (c.kind == Ctl::MKNOB && c.index == index) return c.r.getCentre();
+    return {};
+}
+
 void Panel::mouseWheelMove(const juce::MouseEvent &ev, const juce::MouseWheelDetails &w)
 {
     int i = ctlAt(ev.position);
@@ -1132,21 +1140,22 @@ void Panel::mouseWheelMove(const juce::MouseEvent &ev, const juce::MouseWheelDet
     if (w.isReversed)
         dir = -dir;
     auto turn = [&](const std::function<float()> &get, const std::function<void(float)> &set, const std::function<void()> &b,
-                    const std::function<void()> &e, float stepN) {
+                    const std::function<void()> &e, float stepN, int param) {
         if (!get || !set)
             return;
+        const float way = wheel::names(param) ? -dir : dir;    /* (a list of names: down is the next one, as in its menu) */
         if (b) b();
         float st = stepN > 0.0f ? stepN : (ev.mods.isShiftDown() ? 0.002f : 0.012f);
-        set(juce::jlimit(0.0f, 1.0f, get() + dir * st + (stepN > 0.0f ? dir * 0.001f : 0.0f)));
+        set(juce::jlimit(0.0f, 1.0f, get() + way * st + (stepN > 0.0f ? way * 0.001f : 0.0f)));
         if (e) e();
     };
     if (c.kind == Ctl::KNOB)
-        turn(c.getN, c.setN, c.begin, c.end, c.stepN);
+        turn(c.getN, c.setN, c.begin, c.end, c.stepN, c.par ? c.par() : -1);
     else if (c.kind == Ctl::MKNOB || c.kind == Ctl::CELL) {
         auto es = entries();
         const Entry &e = es[(size_t)c.index];
         touched = c.index;
-        turn(e.getN, e.setN, e.begin, e.end, e.stepN);
+        turn(e.getN, e.setN, e.begin, e.end, e.stepN, e.param);
     } else if (c.kind == Ctl::ENCODER)
         stepProgram(dir > 0 ? 1 : -1);
 }
@@ -1884,7 +1893,8 @@ void Panel::paint(juce::Graphics &g)
             drawKnobBody(g, c.r);
             const int p = c.par ? c.par() : -1;
             const float at = c.getN ? c.getN() : 0.0f;
-            drawKnobPointer(g, c.r, at, p >= 0 && std::fabs(at - moddot::initNorm(p)) > 0.002f);
+            /* (VOICE SPREAD and MASTER VOLUME are no patch values: lit when off their own default) */
+            drawKnobPointer(g, c.r, at, p >= 0 ? std::fabs(at - moddot::initNorm(p)) > 0.002f : c.hp && std::fabs(at - c.hp->getDefaultValue()) > 0.002f);
             if (c.label.isNotEmpty() && c.r.getWidth() > 70.0f) {
             }
             break;

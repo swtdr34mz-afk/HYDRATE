@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- VOICE SPREAD and MASTER VOLUME: the pointer lights up when they are off their default, like on every other knob (all skins)
+- Mouse wheel on lists of names (waves, filter types, modes, mod sources and destinations): wheel down is now the next one, the way the menu shows them; values stay wheel up = more
 
 ## 3.7
 - ORIGINAL skin: the whole panel on one grid - knobs, buttons, displays and names of neighbouring sections stand on the same lines, equal gaps and equal button sizes, nothing squeezed in
