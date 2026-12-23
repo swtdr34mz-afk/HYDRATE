@@ -20,10 +20,15 @@ inline juce::Colour panel{0xff0a5670}, well{0xff031a24}, wellEdge{0xff2a90b0}, t
 }
 /* three looks: LIQUID (translucent aqua case, water inside), METAL (dark brushed steel, white print, white OLED),
  * Y2K (purple and chrome, neon pink). setSkin sets the colours and forgets the pictures made in the old look. */
-enum class Skin { liquid, metal, y2k, acid };
+enum class Skin { liquid, metal, y2k, acid, original };
+inline constexpr int NSKIN = 5;
 inline Skin skin = Skin::liquid;
 /* the steel looks (brushed panel, black inlays, no water): METAL and ACID (anthracite, acid-green light) */
-inline bool steelSkin() { return skin == Skin::metal || skin == Skin::acid; }
+inline bool steelSkin() { return skin == Skin::metal || skin == Skin::acid || skin == Skin::original; }
+/* the looks with the first layout (ClassicPanel): ACID, and ORIGINAL - HYDRATE's first panel as it was, orange print
+ * and the signal flow in MODULE SELECT, its chassis, knobs and buttons rendered from 3D models
+ * (tools/parts/render_original.py) */
+inline bool firstLayout() { return skin == Skin::acid || skin == Skin::original; }
 void setSkin(Skin);
 juce::String skinName(Skin);
 
@@ -70,5 +75,8 @@ void drawButton(juce::Graphics &, juce::Rectangle<float> r, const juce::String &
 void drawLed(juce::Graphics &, juce::Point<float> c, float r, float level, juce::Colour colour);
 void drawLegend(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float size = 12.0f,
                 juce::Justification j = juce::Justification::centred, juce::Colour c = col::legend);
+/* ORIGINAL: bare steel (between moved sections), a display's glass over what it shows */
+void drawBareSteel(juce::Graphics &, juce::Rectangle<float> r);
+void drawGlassOver(juce::Graphics &, juce::Rectangle<float> r);
 void drawTag(juce::Graphics &, juce::Rectangle<float> r);
 } // namespace hyui

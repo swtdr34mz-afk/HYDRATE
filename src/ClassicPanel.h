@@ -2,7 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (DURST) */
 /* The ACID skin's panel: HYDRATE's first layout (1.5.4), its sections a little rearranged (ARPEGGIATOR in the middle,
  * MASTER CONTROL on the right), drawn in the steel look lit acid green. Shown by the editor in place of the panel
- * while the skin is ACID. */
+ * while the skin is ACID - or ORIGINAL: the first panel as it was (MAIN SYSTEMS, MASTER CONTROL, ARPEGGIATOR, the signal
+ * flow in MODULE SELECT, orange print), its parts rendered from 3D models. */
 #pragma once
 #include "ModDot.h"
 #include "TipsText.h"
@@ -36,6 +37,7 @@ public:
     int tabAt(juce::Point<float> p) const;
     std::function<void(int)> onSection;
     std::function<void()> onSkin;
+    void skinChanged();                                  /* (the look was set: ACID's or ORIGINAL's places and pictures) */
     std::function<void()> onRelayout;                    /* (LAYOUT changed a section's place or size) */
     void setZoom(juce::Rectangle<float> r, float relative);   /* (empty: the whole panel) */
     bool moving = false;                                 /* (the zoom animating: the pictures only stretched) */
@@ -120,6 +122,10 @@ private:
     void paintBackground(juce::Graphics &, float density);
     void paintDisplay(juce::Graphics &);
     void paintModScreen(juce::Graphics &);
+    void paintFlow(juce::Graphics &);
+    static void lampLight(juce::Graphics &);
+    void placeModules();
+    int msFirst = 0, shownSkin = -1;
     void paintMainDisplay(juce::Graphics &);
     Ctl &knob(int param, float cx, float cy, float size, const juce::String &label);
     Ctl &button(juce::Rectangle<float> r, const juce::String &text, std::function<void()> click, std::function<bool()> on,

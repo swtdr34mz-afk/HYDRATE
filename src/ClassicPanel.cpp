@@ -64,8 +64,15 @@ const juce::Rectangle<float> &colRect(int c)
 constexpr float ROW = 613.0f, GAP = 12.0f, SMIN = 0.7f, SMAX = 1.3f;
 int order[3] = {0, 1, 2};                       /* (left to right: which column) */
 float scl[3] = {1.0f, 1.0f, 1.0f};              /* (each column's size) */
-bool orderLoaded = false;
-juce::File layoutFile() { return winsize::file("HYDRATE").getSiblingFile("layout.txt"); }
+int orderFor = -1;                              /* (the look whose layout is loaded: ACID and ORIGINAL each keep their own) */
+bool original() { return skin == Skin::original; }
+juce::File layoutFile() { return winsize::file("HYDRATE").getSiblingFile(original() ? "layout-original.txt" : "layout.txt"); }
+/* the look's first layout. ORIGINAL: MAIN SYSTEMS, MASTER CONTROL, ARPEGGIATOR, as on the first panel */
+void firstOrder()
+{
+    order[0] = 0; order[1] = original() ? 2 : 1; order[2] = original() ? 1 : 2;
+    scl[0] = scl[1] = scl[2] = 1.0f;
+}
 /* a column's strip as built: the column, half the gaps beside it, the whole top row */
 juce::Rectangle<float> colBand(int c) { auto r = colRect(c); return {r.getX() - GAP * 0.5f, 0.0f, r.getWidth() + GAP, ROW}; }
 float rowX0() { return colBand(0).getX(); }
@@ -73,7 +80,8 @@ float rowW() { return colBand(2).getRight() - rowX0(); }
 float baseW() { float w = 0; for (int c = 0; c < 3; c++) w += colBand(c).getWidth(); return w; }
 void loadOrder()
 {
-    orderLoaded = true;
+    orderFor = (int)skin;
+    firstOrder();
     auto t = juce::StringArray::fromTokens(layoutFile().existsAsFile() ? layoutFile().loadFileAsString().trim() : juce::String(), " ", "");
     auto s = t.size() > 0 ? t[0] : juce::String();
     if (s.length() == 3 && s.containsChar('0') && s.containsChar('1') && s.containsChar('2'))
@@ -97,7 +105,7 @@ void saveOrder()
 bool sized() { for (int c = 0; c < 3; c++) if (std::fabs(scl[c] - 1.0f) > 0.001f) return true; return false; }
 bool orderMoved()
 {
-    if (!orderLoaded) loadOrder();
+    if (orderFor != (int)skin) loadOrder();
     return order[0] != 0 || order[1] != 1 || order[2] != 2 || sized();
 }
 /* column c to size s: the other two share what is left alike; false when that leaves them too small or too large */
@@ -123,7 +131,7 @@ juce::Rectangle<float> regBuilt(int i)
 }
 juce::AffineTransform regT(int i)
 {
-    if (!orderLoaded) loadOrder();
+    if (orderFor != (int)skin) loadOrder();
     if (i < 3) {
         float x = rowX0();
         for (int k = 0; k < 3 && order[k] != i; k++) x += colBand(order[k]).getWidth() * scl[order[k]];
@@ -179,6 +187,18 @@ const MsPlace MSP[] = {
     {Panel::M_ENV1 + 3, scX(4), scY(3), "ENV 4"}, {Panel::M_ENV1 + 4, scX(4), scY(4), "ENV 5"},
     {Panel::M_LFO1, scX(5), scY(0), "LFO 1"},     {Panel::M_LFO1 + 1, scX(5), scY(1), "LFO 2"}, {Panel::M_LFO1 + 2, scX(5), scY(2), "LFO 3"},
     {Panel::M_LFO1 + 3, scX(5), scY(3), "LFO 4"}, {Panel::M_LFO1 + 4, scX(5), scY(4), "LFO 5"}};
+/* ORIGINAL's MODULE SELECT: the signal flow, the modules where the signal passes them (MSP's order) */
+constexpr float DBW = 88, DBH = 48;
+inline float dX(int c) { return 512.0f + (MSC[c] - 512.0f) * (998.0f + EX) / 998.0f; }
+struct FlowPlace { float cx, cy; const char *text; };
+const FlowPlace FLOW[] = {
+    {dX(0), Y_O1, "OSC\n1"}, {dX(0), Y_MID, "OSC\n2"}, {dX(0), Y_O3, "OSC\n3"}, {dX(2), Y_O3, "RING-\nNOISE"},
+    {dX(1), Y_O1, "MUTANT\n1"}, {dX(2), Y_O1, "MUTANT\n2"}, {dX(1), Y_MID, "MUTANT\n3"}, {dX(2), Y_MID, "MUTANT\n4"},
+    {dX(3), Y_MID, "MIXER"}, {dX(4), Y_F1, "FILTER\n1"}, {dX(4), Y_F2, "FILTER\n2"}, {dX(5), Y_MID, "AMP"},
+    {dX(6), Y_MID, "PRE-FX"}, {dX(7), Y_F1, "DELAY"}, {dX(7), Y_F2, "REVERB"}, {dX(8), Y_MID, "POST-FX"},
+    {dX(4), Y_ENV, "ENV\n1"}, {dX(5), Y_ENV, "ENV\n2"}, {dX(6), Y_ENV, "ENV\n3"}, {dX(7), Y_ENV, "ENV\n4"}, {dX(8), Y_ENV, "ENV\n5"},
+    {dX(4), Y_LFO, "LFO\n1"}, {dX(5), Y_LFO, "LFO\n2"}, {dX(6), Y_LFO, "LFO\n3"}, {dX(7), Y_LFO, "LFO\n4"}, {dX(8), Y_LFO, "LFO\n5"}};
+static_assert(std::size(FLOW) == std::size(MSP));
 juce::Rectangle<float> msRect(const MsPlace &m) { return {m.cx - MBW / 2, m.cy - MBH / 2, MBW, MBH}; }
 
 bool bipolarKind(const ParamDef &d)
@@ -715,14 +735,13 @@ void Panel::build()
     skinIdx = (int)ctls.size();
     button({184, 254, 60, 24}, "SKIN", [this] {
         if (layoutMode) {                         /* (RESET: the first order) */
-            order[0] = 0; order[1] = 1; order[2] = 2;
-            scl[0] = scl[1] = scl[2] = 1.0f;
+            firstOrder();
             saveOrder();
             relayout();
             repaint();
             return;
         }
-        int k = ((int)skin + 1) % 4;
+        int k = ((int)skin + 1) % NSKIN;
         setSkin((Skin)k);
         winsize::rememberSkin("HYDRATE", k);
         background = juce::Image();
@@ -891,10 +910,35 @@ void Panel::build()
     button({408, 922, 72, 44}, "FILTER\n2", [this] { filterSel = 1; repaint(); }, [this] { return filterSel == 1; }, Lit::blue, 12.5f);
 
     /* MODULE SELECT */
+    msFirst = (int)ctls.size();
     for (const auto &m : MSP) {
         int mod = m.module;
         button(msRect(m), m.text, [this, mod] { open((Module)mod); }, [this, mod] { return module == mod; }, Lit::orange, 11.0f);
     }
+    placeModules();
+}
+
+/* the module buttons where this look has them: ACID's screen, ORIGINAL's signal flow */
+void Panel::placeModules()
+{
+    for (size_t i = 0; i < std::size(MSP); i++) {
+        Ctl &c = ctls[(size_t)msFirst + i];
+        c.r = original() ? juce::Rectangle<float>(FLOW[i].cx - DBW / 2, FLOW[i].cy - DBH / 2, DBW, DBH) : msRect(MSP[i]);
+        c.label = original() ? FLOW[i].text : MSP[i].text;
+        c.textSize = original() ? 12.5f : 11.0f;
+    }
+}
+
+/* another look: its layout, its module buttons, its pictures */
+void Panel::skinChanged()
+{
+    if (shownSkin == (int)skin)
+        return;
+    shownSkin = (int)skin;
+    if (layoutMode) setLayoutMode(false);
+    placeModules();
+    background = plain = zoomCache = juce::Image();
+    repaint();
 }
 
 /* ============================================================================ panel === */
@@ -1020,16 +1064,13 @@ void Panel::motion()
     mark.feed(x, now, true);
     if (mark.shown != markDrawn) {
         markDrawn = mark.shown;
-        if (orderMoved())
-            repaint();
-        else
-            repaint(R_SMALL.expanded(6.0f).getSmallestIntegerContainer());
+        repaint(shownRect(R_SMALL.expanded(6.0f)).expanded(1.0f).getSmallestIntegerContainer());
     }
 }
 
 void Panel::repaintLive()
 {
-    if (orderMoved() || layoutMode) {
+    if (layoutMode) {
         repaint();
         return;
     }
@@ -1038,7 +1079,8 @@ void Panel::repaintLive()
         {38.0f, 576.0f, 196.0f, 24.0f},
         {R_ARP.getX() + 18.0f, 576.0f, 480.0f, 24.0f}};
     for (auto &r : L)
-        repaint(r.getSmallestIntegerContainer());
+        if (&r != &L[2] || !original())                  /* (its module buttons change with a click only) */
+            repaint(shownRect(r).expanded(1.0f).getSmallestIntegerContainer());
 }
 
 int Panel::ctlAt(juce::Point<float> p) const
@@ -1676,7 +1718,7 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         int i = 0;
         for (auto t : left) {
             float y = cy + 24 - (float)i * 16;
-            drawLegend(g, t, Rectangle<float>(cx - 34 - wl, y - 8, wl, 13), 9.5f, Justification::centredLeft);
+            drawLegend(g, t, Rectangle<float>(cx - 34 - wl, y - 8, wl, 13), 8.4f, Justification::centredLeft);
             g.setColour(col::dim.withAlpha(0.75f));
             g.drawLine(cx - 34 - wl, y + 6, cx - 24, y + 6, 0.8f);
             i++;
@@ -1684,22 +1726,22 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         i = 0;
         for (auto t : right) {
             float y = cy - 24 + (float)i * 16;
-            drawLegend(g, t, Rectangle<float>(cx + 34, y - 8, wr, 13), 9.5f, Justification::centredRight);
+            drawLegend(g, t, Rectangle<float>(cx + 34, y - 8, wr, 13), 8.4f, Justification::centredRight);
             g.setColour(col::dim.withAlpha(0.75f));
             g.drawLine(cx + 24, y + 6, cx + 34 + wr, y + 6, 0.8f);
             i++;
         }
     };
-    scaleL(ARPX[0], 330, {"UP", "DOWN", "UP/DN", "UP & DN"}, {"ORDER", "RANDOM", "CHORD", "PHRASE"}, 50, 50);
-    scaleL(ARPX[1], 330, {}, {"1", "2", "3", "4"}, 0, 14);
-    scaleL(ARPX[2], 330, {"1/4", "1/8", "1/16", "1/32"}, {}, 30, 0);
+    scaleL(ARPX[0], 330, {"UP", "DOWN", "UP/DN", "UP & DN"}, {"ORDER", "RANDOM", "CHORD", "PHRASE"}, 46, 44);
+    scaleL(ARPX[1], 330, {}, {"1", "2", "3", "4"}, 0, 5);
+    scaleL(ARPX[2], 330, {"1/4", "1/8", "1/16", "1/32"}, {}, 28, 0);
     scaleL(ARPX[3], 330, {"OFF", "52%", "54%", "58%"}, {"62%", "66%", "70%", "75%"}, 30, 30);
     drawLegend(g, "SUSTAIN", Rectangle<float>(ARPX[1] - 40, 488, 80, 16), 10.0f, Justification::centred, col::title.withAlpha(0.7f));
     drawLegend(g, "ARP STEP", Rectangle<float>(R_ARP.getX(), 566, R_ARP.getWidth(), 14), 9.5f, Justification::centred, col::dim);
 
     /* MAIN SYSTEMS */
     drawWell(g, R_MAIN, "MAIN SYSTEMS");
-    drawLegend(g, "PATCH", Rectangle<float>(332, 174, 100, 14), 10.0f, Justification::centred, col::dim);
+    drawLegend(g, original() ? "" : "PATCH", Rectangle<float>(332, 174, 100, 14), 10.0f, Justification::centred, col::dim);
     drawLegend(g, "-1", Rectangle<float>(282, 369, 94, 13), 10.0f, Justification::centred, col::title.withAlpha(0.8f));
     drawLegend(g, "+1", Rectangle<float>(388, 369, 94, 13), 10.0f, Justification::centred, col::title.withAlpha(0.8f));
 
@@ -1709,10 +1751,12 @@ void Panel::paintBackground(juce::Graphics &g, float density)
         float cx = MCX[i % 4];
         drawLegend(g, juce::String(i + 1), Rectangle<float>(cx - 10, i < 4 ? 182.0f : 390.0f, 20, 16), 12.0f, Justification::centred, col::dim);
     }
-    g.setColour(Colour(0xff050506));
-    g.fillRoundedRectangle(R_DISP.expanded(4.0f), 5.0f);
-    g.setColour(Colour(0xff2c2c30));
-    g.drawRoundedRectangle(R_DISP.expanded(4.0f), 5.0f, 1.2f);
+    if (!original()) {                                   /* (ORIGINAL: the glass is in its chassis) */
+        g.setColour(Colour(0xff050506));
+        g.fillRoundedRectangle(R_DISP.expanded(4.0f), 5.0f);
+        g.setColour(Colour(0xff2c2c30));
+        g.drawRoundedRectangle(R_DISP.expanded(4.0f), 5.0f, 1.2f);
+    }
     drawLegend(g, "PAGE", Rectangle<float>(1338 + DX + 518 + EX, 310, 54, 16), 11.0f, Justification::centred, col::dim);
 
     /* FILTER CONTROLS */
@@ -1728,6 +1772,20 @@ void Panel::paintBackground(juce::Graphics &g, float density)
 
     /* MODULE SELECT: a screen - its glass, the columns' heads, faint guides; the entries are drawn live (paint) */
     drawWell(g, R_MS, "MODULE SELECT");
+    if (original()) {
+        paintFlow(g);
+        g.excludeClipRegion(R_DISP.expanded(4.0f).toNearestInt());        /* (the displays' glass: clean, no lamp on it here) */
+        g.excludeClipRegion(R_SMALL.expanded(4.0f).toNearestInt());
+        drawSurface(g, Rectangle<float>(0, 0, (float)W, (float)H), density);
+        /* the lamp's soft light on the steel, one light over the whole panel wherever its sections stand */
+        for (int i = 0; i < NREG; i++) {
+            Graphics::ScopedSaveState ss(g);
+            g.reduceClipRegion(regBuilt(i).getSmallestIntegerContainer());
+            g.addTransform(regT(i).inverted());
+            lampLight(g);
+        }
+        return;
+    }
     lcd::glass(g, R_SCR, 8.0f);
     {
         Graphics::ScopedSaveState ss(g);
@@ -1751,9 +1809,58 @@ void Panel::paintBackground(juce::Graphics &g, float density)
     drawSurface(g, Rectangle<float>(0, 0, (float)W, (float)H), density);
 }
 
+/* ORIGINAL: MODULE SELECT's signal flow, printed on the steel */
+void Panel::paintFlow(juce::Graphics &g)
+{
+    using namespace juce;
+    const float hw = DBW * 0.5f, hh = DBH * 0.5f;
+    Path p;
+    auto run = [&p](std::initializer_list<Point<float>> pts) {
+        bool first = true;
+        for (auto q : pts) { if (first) p.startNewSubPath(q); else p.lineTo(q); first = false; }
+    };
+    const float bus = dX(2) + hw + 24, f0 = dX(4) - hw - 18, f1 = dX(4) + hw + 18, d0 = dX(7) - hw - 16, d1 = dX(7) + hw + 16;
+    run({{dX(0), Y_O1}, {bus, Y_O1}, {bus, Y_O3 + 32}, {dX(0) + 34, Y_O3 + 32}, {dX(0) + 34, Y_O3}});
+    run({{dX(0), Y_MID}, {f0, Y_MID}});
+    run({{dX(2), Y_O3}, {bus, Y_O3}});
+    run({{dX(4), Y_F1}, {f0, Y_F1}, {f0, Y_F2}, {dX(4), Y_F2}});
+    run({{dX(4), Y_F1}, {f1, Y_F1}, {f1, Y_F2}, {dX(4), Y_F2}});
+    run({{dX(4), Y_F1}, {dX(4), Y_F2}});
+    run({{f1, Y_MID}, {d0, Y_MID}, {d0, Y_F1}, {dX(7), Y_F1}, {dX(7), Y_F2}, {d1, Y_F2}, {d1, Y_MID}, {dX(8), Y_MID}});
+    g.setColour(Colour(0xffc9ccd0));
+    g.strokePath(p, PathStrokeType(1.8f, PathStrokeType::mitered));
+    /* the envelopes' and LFOs' bars, the dotted pre-wiring (ENV 1 and LFO 1 to the filters, ENV 2 and LFO 2 to the amp) */
+    g.setColour(col::title);
+    for (float y : {Y_ENV, Y_LFO})
+        g.fillRect(Rectangle<float>(dX(4) - hw - 22, y - 2.5f, dX(8) - dX(4) + DBW + 40, 5.0f));
+    g.setColour(Colour(0xffc9ccd0).withAlpha(0.85f));
+    const float dash[2] = {3.0f, 3.0f};
+    auto dl = [&](float x, float y0, float y1) { g.drawDashedLine(Line<float>(x, y0, x, y1), dash, 2, 1.4f); };
+    dl(dX(4), Y_ENV + hh, Y_F1 - hh);
+    dl(dX(5), Y_ENV + hh, Y_MID - hh);
+    dl(dX(4), Y_F2 + hh, Y_LFO - hh);
+    dl(dX(5), Y_MID + hh, Y_LFO - hh);
+}
+
+/* a studio lamp at the left, mirrored matt and wide in the steel; the far corners fall off */
+void Panel::lampLight(juce::Graphics &g)
+{
+    using namespace juce;
+    const Rectangle<float> all(-200.0f, -200.0f, (float)W + 400.0f, (float)H + 400.0f);
+    ColourGradient l(Colour(0xfffff2e0).withAlpha(0.115f), W * 0.17f, H * 0.10f, Colours::transparentWhite, W * 0.80f, H * 0.62f, true);
+    l.addColour(0.35, Colour(0xfffff2e0).withAlpha(0.060f));
+    l.addColour(0.70, Colour(0xfffff2e0).withAlpha(0.012f));
+    g.setGradientFill(l);
+    g.fillRect(all);
+    g.setGradientFill(ColourGradient(Colours::transparentBlack, W * 0.36f, H * 0.34f, Colours::black.withAlpha(0.40f), W * 1.04f, H * 1.10f, true));
+    g.fillRect(all);
+}
+
 void Panel::paintModScreen(juce::Graphics &g)
 {
     using namespace juce;
+    if (original())
+        return;
     g.setFont(font(Face::mono, 16.0f));
     for (const auto &m : MSP) {
         auto r = msRect(m).reduced(4.0f, 4.0f);
@@ -1777,10 +1884,12 @@ void Panel::paintMainDisplay(juce::Graphics &g)
 {
     using namespace juce;
     auto r = R_SMALL;
-    g.setColour(col::oledBg);
-    g.fillRoundedRectangle(r.expanded(4), 4.0f);
-    g.setColour(Colour(0xff2c2c30));
-    g.drawRoundedRectangle(r.expanded(4), 4.0f, 1.2f);
+    if (!original()) {
+        g.setColour(col::oledBg);
+        g.fillRoundedRectangle(r.expanded(4), 4.0f);
+        g.setColour(Colour(0xff2c2c30));
+        g.drawRoundedRectangle(r.expanded(4), 4.0f, 1.2f);
+    }
     /* the top line: the patch's number and category */
     g.setFont(font(Face::mono, 12.5f));
     g.setColour(col::oledDim);
@@ -1927,13 +2036,13 @@ void Panel::paintDisplay(juce::Graphics &g)
         g.setColour(col::oled);
         if (e.text2) {
             g.setColour(e.editSecond ? col::oledDim : col::oled);
-            g.drawFittedText(e.text(), box.withHeight(18).translated(0, 6).toNearestInt(), Justification::centred, 1, 0.6f);
+            g.drawFittedText(e.text(), box.withHeight(18).translated(0, 10).toNearestInt(), Justification::centred, 1, 0.6f);
             g.setColour(e.editSecond ? col::oled : col::oledDim);
             g.setFont(font(Face::mono, 12.5f));
-            g.drawFittedText(e.text2(), box.withTrimmedTop(26).toNearestInt(), Justification::centred, 2, 0.6f);
+            g.drawFittedText(e.text2(), box.withTrimmedTop(30).toNearestInt(), Justification::centred, 2, 0.6f);
             g.setColour(col::oledDim);
             g.setFont(font(Face::mono, 11.5f));
-            g.drawText(e.label, box.withHeight(12).translated(0, -2), Justification::centred);
+            g.drawText(e.label, box.withHeight(12).translated(0, -3), Justification::centred);
             continue;
         }
         g.drawFittedText(e.label, box.withHeight(22).translated(0, 4).toNearestInt(), Justification::centred, 1, 0.6f);
@@ -1962,13 +2071,18 @@ void Panel::paint(juce::Graphics &g)
             plain = Image(Image::RGB, jmax(1, (int)std::ceil(W * d)), jmax(1, (int)std::ceil(H * d)), false);
             Graphics pg(plain);
             pg.addTransform(AffineTransform::scale(d));
-            drawPanel(pg, Rectangle<float>(0, 0, (float)W, (float)H), d);
-            drawMetal(pg, Rectangle<float>(0, 0, (float)W, (float)H), d);
+            if (original()) {
+                drawBareSteel(pg, Rectangle<float>(0, 0, (float)W, (float)H));
+                lampLight(pg);
+            } else {
+                drawPanel(pg, Rectangle<float>(0, 0, (float)W, (float)H), d);
+                drawMetal(pg, Rectangle<float>(0, 0, (float)W, (float)H), d);
+            }
         }
         g.drawImage(plain, Rectangle<float>(0, 0, (float)W, (float)H), RectanglePlacement::stretchToFit);
     }
     for (int i = 0; i < NREG; i++) {                     /* (each region at its place and size now) */
-        if (i == dragCol)
+        if (i == dragCol || !g.clipRegionIntersects(regNow(i).getSmallestIntegerContainer()))
             continue;
         Graphics::ScopedSaveState s(g);
         g.reduceClipRegion(regNow(i).getSmallestIntegerContainer());
@@ -2112,6 +2226,20 @@ void Panel::paintAll(juce::Graphics &g)
         case Ctl::ENCODER: {
             auto ctr = c.r.getCentre();
             float R = c.r.getWidth() * 0.5f + 8.0f;
+            if (original()) {                            /* (a light guide let into the steel, ice blue) */
+                drawKnobBody(g, c.r);
+                g.setColour(Colour(0xff08090a));
+                g.drawEllipse(ctr.x - R, ctr.y - R, R * 2, R * 2, 5.0f);
+                for (int i = 4; i > 0; i--) {
+                    g.setColour(col::blueLit.withAlpha(0.07f));
+                    g.drawEllipse(ctr.x - R, ctr.y - R, R * 2, R * 2, 2.5f + (float)i * 2.6f);
+                }
+                g.setColour(Colour(0xff6fb4f4));
+                g.drawEllipse(ctr.x - R, ctr.y - R, R * 2, R * 2, 2.8f);
+                g.setColour(Colour(0xffe2f1ff));
+                g.drawEllipse(ctr.x - R, ctr.y - R, R * 2, R * 2, 1.0f);
+                break;
+            }
             g.setGradientFill(ColourGradient(col::blueLit.withAlpha(0.55f), ctr.x, ctr.y, col::blueLit.withAlpha(0.0f), ctr.x + R + 14, ctr.y, true));
             g.fillEllipse(ctr.x - R - 14, ctr.y - R - 14, (R + 14) * 2, (R + 14) * 2);
             g.setColour(col::orangeLit);
@@ -2120,7 +2248,7 @@ void Panel::paintAll(juce::Graphics &g)
             break;
         }
         case Ctl::BUTTON: {
-            if (R_SCR.contains(c.r.getCentre()))
+            if (!original() && R_SCR.contains(c.r.getCentre()))
                 break;                                   /* (the screen's entries: drawn below) */
             bool down = pressed && active >= 0 && &ctls[(size_t)active] == &c;
             bool on = c.on ? c.on() : false;
@@ -2134,7 +2262,10 @@ void Panel::paintAll(juce::Graphics &g)
     paintModScreen(g);
     paintMainDisplay(g);
     /* the displays' glass: a faint reflection of the light */
-    for (auto rr : {R_DISP.expanded(4.0f), R_SMALL.expanded(4.0f)}) {
+    if (original()) {
+        drawGlassOver(g, R_DISP.expanded(4.0f));
+        drawGlassOver(g, R_SMALL.expanded(4.0f));
+    } else for (auto rr : {R_DISP.expanded(4.0f), R_SMALL.expanded(4.0f)}) {
         g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.07f), rr.getX(), rr.getY(), Colours::transparentWhite,
                                          rr.getX() + rr.getWidth() * 0.45f, rr.getY() + rr.getHeight() * 0.6f, false));
         g.fillRoundedRectangle(rr, 5.0f);

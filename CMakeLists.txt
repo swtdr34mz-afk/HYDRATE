@@ -90,7 +90,10 @@ clap_juce_extensions_plugin(TARGET Hydrate
 
 endif()
 
+# ORIGINAL's chassis, knobs and buttons (tools/parts/render_original.py)
+file(GLOB ORIGINAL_PARTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/res/original/*.png ${CMAKE_CURRENT_SOURCE_DIR}/res/original/*.jpg)
 juce_add_binary_data(HydrateData SOURCES
+    ${ORIGINAL_PARTS}
     fonts/FiraSans-SemiBold.ttf
     fonts/FiraSans-Bold.ttf
     fonts/FiraSans-ExtraBold.ttf
