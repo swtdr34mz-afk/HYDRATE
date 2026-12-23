@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 3.5
 - The red dot at modulated knobs is gone again - the knobs look as before
 
 ## 3.4
