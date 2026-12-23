@@ -578,7 +578,7 @@ void Panel::build()
     button({1106, SY2, SBW, SBH}, "PANIC", [P] { P->panicNow(); }, [] { return false; }, Lit::orange, 11.5f);
     /* the look: LIQUID - METAL - Y2K, for every instance */
     button({228, 150, 76, 28}, "SKIN", [this] {
-        int k = ((int)skin + 1) % 4;
+        int k = ((int)skin + 1) % NSKIN;
         setSkin((Skin)k);
         winsize::rememberSkin("HYDRATE", k);
         background = juce::Image();
@@ -2011,7 +2011,7 @@ struct HydrateEditor::Shade : juce::Component {
     }
 };
 
-static bool steelAcid() { return hyui::skin == hyui::Skin::acid; }
+static bool steelAcid() { return hyui::firstLayout(); }
 /* the panel's width: ACID's first layout is wider (its MASTER CONTROL display as wide as the other looks'); the height
  * is the same, so the window's scale is its height's */
 static int panelW() { return steelAcid() ? classic::HydratePanel::W : HydratePanel::W; }
@@ -2043,6 +2043,7 @@ void HydrateEditor::showSkin()
         shade->setVisible(false);
         help.setVisible(true);
     }
+    cpanel.skinChanged();
     panel.setVisible(!steelAcid());
     cpanel.setVisible(steelAcid());
     if (sized && getWidth() != (int)std::lround(panelW() * (double)getHeight() / HydratePanel::H))

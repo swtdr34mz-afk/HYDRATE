@@ -8,6 +8,7 @@
 #include <typeinfo>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "ClassicPanel.h"
 #include "Presets.h"
 #include "Params.h"
 #include "Fx.h"
@@ -156,6 +157,34 @@ int main(int argc, char **argv)
     }
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize((int)std::lround((double)ed->getWidth() * HydratePanel::H / juce::jmax(1, ed->getHeight())), HydratePanel::H);   /* (ACID is wider)*/
+    if (out == "--flowtest") {                   /* ORIGINAL (skin 4): each MODULE SELECT button opens its module, up to its edges */
+        classic::HydratePanel *cp = nullptr;
+        for (auto *c : ed->getChildren())
+            if (auto *q = dynamic_cast<classic::HydratePanel *>(c)) cp = q;
+        using P = classic::HydratePanel;
+        struct { int m; float x, y; } B[] = {
+            {P::M_OSC1, 571, 760}, {P::M_OSC2, 571, 830}, {P::M_OSC3, 571, 900}, {P::M_MUT1, 700, 760}, {P::M_MUT2, 828, 760},
+            {P::M_MUT3, 700, 830}, {P::M_MUT4, 828, 830}, {P::M_RING, 828, 900}, {P::M_MIXER, 969, 830}, {P::M_F1, 1105, 788},
+            {P::M_F2, 1105, 872}, {P::M_AMP, 1238, 830}, {P::M_PREFX, 1369, 830}, {P::M_DELAY, 1502, 788}, {P::M_REVERB, 1502, 872},
+            {P::M_POSTFX, 1631, 830}, {P::M_ENV1, 1105, 690}, {P::M_ENV1 + 1, 1238, 690}, {P::M_ENV1 + 2, 1369, 690}, {P::M_ENV1 + 3, 1502, 690},
+            {P::M_ENV1 + 4, 1631, 690}, {P::M_LFO1, 1105, 1000}, {P::M_LFO1 + 1, 1238, 1000}, {P::M_LFO1 + 2, 1369, 1000}, {P::M_LFO1 + 3, 1502, 1000}, {P::M_LFO1 + 4, 1631, 1000}};
+        auto src = juce::Desktop::getInstance().getMainMouseSource();
+        int bad = 0;
+        const float sc = cp ? (float)cp->getWidth() / (float)P::W : 1.0f;
+        if (cp == nullptr || !cp->isVisible()) bad = 1;
+        else for (auto &b : B)
+            for (auto o : {juce::Point<float>(0, 0), {-40, 0}, {40, 0}, {0, -20}, {0, 20}}) {
+                cp->open(P::M_HOME);
+                auto p = (juce::Point<float>(b.x, b.y) + o) * sc;
+                auto now = juce::Time::getCurrentTime();
+                juce::MouseEvent e(src, p, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, cp, cp, now, p, now, 1, false);
+                cp->mouseDown(e);
+                cp->mouseUp(e);
+                if ((int)cp->module != b.m) std::printf("%.0f,%.0f opened %d, not %d\n", b.x + o.x, b.y + o.y, (int)cp->module, b.m), bad++;
+            }
+        std::printf(bad ? "flow test FAILED\n" : "flow test passed\n");
+        return bad ? 1 : 0;
+    }
     if (out == "--clicktest") {
         auto *panel = ed->getChildComponent(0);
         auto values = [&] {

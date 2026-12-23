@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New skin ORIGINAL: the very first panel is back - MAIN SYSTEMS, MASTER CONTROL and ARPEGGIATOR side by side, MODULE SELECT as the signal flow, orange print on dark brushed steel - with its chassis, knobs and buttons now made as real 3D models. The SKIN button runs LIQUID - METAL - Y2K - ACID - ORIGINAL; LAYOUT works in it too and is kept on its own
+- ARPEGGIATOR (ACID and ORIGINAL): the scales beside the lower knobs no longer touch each other or the next knob
+- MOD MATRIX (ACID and ORIGINAL): the source's label no longer sits on its value
 
 ## 3.5
 - The red dot at modulated knobs is gone again - the knobs look as before
