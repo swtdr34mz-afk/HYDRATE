@@ -860,7 +860,7 @@ void Panel::motion()
         const Ctl &c = ctls[i];
         const int p = c.kind == Ctl::KNOB && c.par ? c.par() : c.kind == Ctl::MKNOB && c.index >= 0 && c.index < 8 ? mkPar[c.index] : -1;
         if (p >= 0 && p < NPARAM)
-            dots[(size_t)p].feed(plays ? proc.modShown(p) : -1.0f, now);
+            (void)plays, (void)now;   /* (the red mod dot is gone again: nothing to follow) */
         const float at = dotOf(p);
         if (at == dotDrawn[i] || (at >= 0.0f && dotDrawn[i] >= 0.0f && std::fabs(at - dotDrawn[i]) < 0.0012f))
             continue;                                    /* (only what moves is drawn again) */
@@ -1885,7 +1885,6 @@ void Panel::paint(juce::Graphics &g)
             const int p = c.par ? c.par() : -1;
             const float at = c.getN ? c.getN() : 0.0f;
             drawKnobPointer(g, c.r, at, p >= 0 && std::fabs(at - moddot::initNorm(p)) > 0.002f);
-            moddot::draw(g, c.r.getCentre(), c.r.getWidth() * 0.5f + 7.0f, at, dotOf(p));
             if (c.label.isNotEmpty() && c.r.getWidth() > 70.0f) {
             }
             break;
@@ -1897,7 +1896,6 @@ void Panel::paint(juce::Graphics &g)
             drawLedRing(g, c.r.getCentre(), c.r.getWidth() * 0.5f + 12.0f, pos, e.bip, ok);
             drawKnobBody(g, c.r);
             drawKnobPointer(g, c.r, pos, ok && e.param >= 0 && std::fabs(pos - moddot::initNorm(e.param)) > 0.002f);
-            moddot::draw(g, c.r.getCentre(), c.r.getWidth() * 0.5f + 12.0f, pos, ok ? dotOf(e.param) : -1.0f);
             break;
         }
         case Ctl::ENCODER: {
