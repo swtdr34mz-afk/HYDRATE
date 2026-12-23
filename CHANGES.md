@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- ORIGINAL skin: the whole panel on one grid - knobs, buttons, displays and names of neighbouring sections stand on the same lines, equal gaps and equal button sizes, nothing squeezed in
+- ORIGINAL skin: the ARPEGGIATOR shows each value in a window of its own under the knob, in place of the crowded scales
+- ORIGINAL skin: MODULE SELECT with even rows and columns - OSC 3 and RING-NOISE go straight into the mixer line, ENVELOPES and LFOS are named
 
 ## 3.6
 - New skin ORIGINAL: the very first panel is back - MAIN SYSTEMS, MASTER CONTROL and ARPEGGIATOR side by side, MODULE SELECT as the signal flow, orange print on dark brushed steel - with its chassis, knobs and buttons now made as real 3D models. The SKIN button runs LIQUID - METAL - Y2K - ACID - ORIGINAL; LAYOUT works in it too and is kept on its own

@@ -175,7 +175,7 @@ def slab(s, name, w, h, prof, r, m, dish=0.0):
     me.materials.append(m)
     return add(s, bpy.data.objects.new(name, me))
 
-BUTTONS = [(82, 32), (60, 24), (64, 32), (48, 20), (94, 32), (200, 40), (200, 32), (60, 26), (46, 30), (46, 38), (46, 34), (46, 40), (72, 44), (88, 48)]
+BUTTONS = [(96, 34), (100, 34), (212, 34), (88, 34), (56, 38), (60, 26)]
 MARGIN = 14
 def button(w, h, v):
     rnd = random.Random(w * 31 + h * 7 + v)
@@ -199,8 +199,8 @@ def button(w, h, v):
 # --------------------------------------------------------------------------------------------- the chassis --
 W, H, EX = 1714, 1060, 190
 # (x, y, w, h) where the panel is built; the second row's MODULE SELECT is EX wider than the first HYDRATE's
-WELLS = [(262, 14, 240, 592), (514, 14, 506, 592), (1032, 14, 478 + EX, 592), (14, 620, 486, 426), (512, 620, 998 + EX, 426), (22, 336, 226, 270)]
-SCREENS = [(278, 200, 208, 120), (1040, 206, 412 + EX, 166)]
+WELLS = [(262, 14, 240, 592), (514, 14, 506, 592), (1032, 14, 478 + EX, 592), (14, 620, 488, 426), (514, 620, 1186, 426), (14, 302, 236, 304)]
+SCREENS = [(276, 230, 212, 120), (1046, 230, 570, 186)] + [(528 + 130 * c, y - 13, 88, 26) for y in (172, 365) for c in range(4)]
 def chassis():
     s = reset(W, H, 1.5, False)
     def P(x, y): return ((x - W / 2) * U, (H / 2 - y) * U)
@@ -233,7 +233,7 @@ def chassis():
     glass, p, n, l = mat('glass', (0.0015, 0.0015, 0.002), 0.10, spec=0.35)
     plate('top', 0, 10, 1.3, top, [(-20, -20, W + 40, H + 40, 2)], [(*q, 9) for q in WELLS])
     bands = [(x + 9, y + 6, w - 18, 21, 4) for x, y, w, h in WELLS]
-    plate('inlay', -4.2, 8, 0.7, inlay, [(x - 6, y - 6, w + 12, h + 12, 9) for x, y, w, h in WELLS], bands + [(*q, 7) for q in SCREENS])
+    plate('inlay', -4.2, 8, 0.7, inlay, [(x - 6, y - 6, w + 12, h + 12, 9) for x, y, w, h in WELLS], bands + [(*q, 7 if q[3] > 40 else 4) for q in SCREENS])
     plate('band', -5.6, 6, 0.0, band, [(x - 4, y - 4, w + 8, h + 8, 4) for x, y, w, h, r in bands], [])
     plate('glass', -6.6, 6, 0.0, glass, [(x - 4, y - 4, w + 8, h + 8, 7) for x, y, w, h in SCREENS], [])
     s.render.image_settings.file_format = 'JPEG'; s.render.image_settings.quality = 93
@@ -242,8 +242,8 @@ def chassis():
 if WHAT in ('knobs', 'all'):
     for v in range(4): knob(v)
 if WHAT in ('knob1',): knob(0)
-if WHAT in ('button1',): button(88, 48, 0); button(82, 32, 0)
+if WHAT in ('button1',): button(96, 34, 0)
 if WHAT in ('buttons', 'all'):
     for w, h in BUTTONS:
-        for v in range(3 if (w, h) == (88, 48) else 2): button(w, h, v)
+        for v in range(4 if (w, h) == (96, 34) else 2): button(w, h, v)
 if WHAT in ('chassis', 'all'): chassis()

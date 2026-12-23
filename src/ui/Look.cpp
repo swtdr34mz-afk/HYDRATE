@@ -286,11 +286,11 @@ void drawBareSteel(juce::Graphics &g, juce::Rectangle<float> r)
     /* the chassis where it has no section (under the name), laid edge to edge */
     const auto &i = part("chassis_jpg")[0];
     const float q = (float)i.getWidth() / 1714.0f;
-    const auto src = juce::Rectangle<float>(26, 130, 226, 196) * q;
+    const auto src = juce::Rectangle<float>(20, 20, 226, 270) * q;
     int k = 0;
-    for (float y = r.getY(); y < r.getBottom(); y += 196.0f, k++)
+    for (float y = r.getY(); y < r.getBottom(); y += 270.0f, k++)
         for (float x = r.getX() - (float)(k % 3) * 70.0f; x < r.getRight(); x += 226.0f)
-            g.drawImage(i, (int)x, (int)y, 227, 197, (int)src.getX(), (int)src.getY(), (int)src.getWidth(), (int)src.getHeight());
+            g.drawImage(i, (int)x, (int)y, 227, 271, (int)src.getX(), (int)src.getY(), (int)src.getWidth(), (int)src.getHeight());
 }
 void drawGlassOver(juce::Graphics &g, juce::Rectangle<float> r)
 {
@@ -868,14 +868,14 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, const juce::String 
     auto b = down ? r.translated(0.4f, 1.0f) : r;
     if (skin == Skin::original) {
         /* a moulded rubber cap, rendered at its size; on: lit from inside, its middle brightest, a little light on the steel */
-        static const int SZ[14][2] = {{82, 32}, {60, 24}, {64, 32}, {48, 20}, {94, 32}, {200, 40}, {200, 32}, {60, 26}, {46, 30}, {46, 38}, {46, 34}, {46, 40}, {72, 44}, {88, 48}};
+        static const int SZ[6][2] = {{96, 34}, {100, 34}, {212, 34}, {88, 34}, {56, 38}, {60, 26}};
         int k = 0;
         float best = 1e9f;
-        for (int i = 0; i < 14; i++) {
+        for (int i = 0; i < 6; i++) {
             const float d = std::fabs(r.getWidth() - (float)SZ[i][0]) + std::fabs(r.getHeight() - (float)SZ[i][1]);
             if (d < best) best = d, k = i;
         }
-        const int v = (int)((placeSeed(r.getPosition()) >> 7) % (k == 13 ? 3u : 2u));
+        const int v = (int)((placeSeed(r.getPosition()) >> 7) % (k == 0 ? 4u : 2u));
         const float qx = r.getWidth() / (float)SZ[k][0], qy = r.getHeight() / (float)SZ[k][1];
         const Colour lit = Colour(0xffa9d2ff);
         if (on) {                                        /* (runs out before the neighbours) */

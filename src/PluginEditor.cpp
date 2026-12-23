@@ -2014,6 +2014,15 @@ struct HydrateEditor::Shade : juce::Component {
 static bool steelAcid() { return hyui::firstLayout(); }
 /* the panel's width: ACID's first layout is wider (its MASTER CONTROL display as wide as the other looks'); the height
  * is the same, so the window's scale is its height's */
+/* the ? and the Ko-fi button: below one another (beside it the Ko-fi button touched the panel); ORIGINAL: in one line with
+ * the maker's tag, ending where the column ends */
+static void placeHelp(swtd::HelpButton &h)
+{
+    if (hyui::skin == hyui::Skin::original)
+        h.kofiNear(1.2f, 0.0f).place(202.0f / classic::HydratePanel::W, 113.0f / classic::HydratePanel::H, 0.01156f);
+    else
+        h.kofiNear(0.0f, 1.25f).place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
+}
 static int panelW() { return steelAcid() ? classic::HydratePanel::W : HydratePanel::W; }
 /* the window's limits and shape for the look shown, at scale s (0: keep the height) */
 static void fitWindow(juce::AudioProcessorEditor &e, double s)
@@ -2048,7 +2057,7 @@ void HydrateEditor::showSkin()
     cpanel.setVisible(steelAcid());
     if (sized && getWidth() != (int)std::lround(panelW() * (double)getHeight() / HydratePanel::H))
         fitWindow(*this, 0.0);   /* (the look changed between ACID and the others: the window's width follows) */
-    help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
+    placeHelp(help);
     help.toFront(false);
     repaint();
 }
@@ -2087,8 +2096,7 @@ HydrateEditor::HydrateEditor(HydrateProcessor &p) : AudioProcessorEditor(&p), pr
     fitWindow(*this, s);
     help.withManual(kManual, juce::String::fromUTF8("DURST"));
     addAndMakeVisible(help);
-    help.kofiNear(0.0f, 1.25f);   // the Ko-fi button's own place (it touched the panel beside the ?)
-    help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
+    placeHelp(help);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -2198,7 +2206,7 @@ void HydrateEditor::resized()
 {
     if (welcomeCard != nullptr)
         welcomeCard->setBounds(getLocalBounds());
-    help.place(steelAcid() ? 0.1395f : 0.128f, steelAcid() ? 0.105f : 0.155f, steelAcid() ? 0.01156f : 0.014f);
+    placeHelp(help);
     float s = (float)getHeight() / (float)HydratePanel::H;
     shade->setBounds(getLocalBounds());
     if (anim.isTimerRunning()) {                         /* (the window changed mid-animation: straight there) */
