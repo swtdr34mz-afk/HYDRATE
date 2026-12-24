@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
 
 ## 3.7
 - ORIGINAL skin: the whole panel on one grid - knobs, buttons, displays and names of neighbouring sections stand on the same lines, equal gaps and equal button sizes, nothing squeezed in

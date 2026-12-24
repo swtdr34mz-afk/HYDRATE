@@ -5,6 +5,7 @@
 #include "BinaryData.h"
 #include <map>
 #include <vector>
+#include "../../common/SwtdPicture.h"
 
 namespace hyui
 {
@@ -26,7 +27,7 @@ static Store &get()
         store->t[1] = juce::Typeface::createSystemTypefaceFor(BinaryData::FiraSansBold_ttf, BinaryData::FiraSansBold_ttfSize);
         store->t[2] = juce::Typeface::createSystemTypefaceFor(BinaryData::FiraSansExtraBold_ttf, BinaryData::FiraSansExtraBold_ttfSize);
         store->t[3] = juce::Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
-        store->tag = juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+        store->tag = swtd::soft(juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize));
     }
     return *store;
 }
@@ -261,7 +262,7 @@ static const std::vector<juce::Image> &part(const juce::String &resource)
     if (v.empty()) {
         int n = 0;
         const char *d = BinaryData::getNamedResource(resource.toRawUTF8(), n);
-        auto i = d != nullptr ? juce::ImageFileFormat::loadFrom(d, (size_t)n) : juce::Image();
+        auto i = d != nullptr ? swtd::soft(juce::ImageFileFormat::loadFrom(d, (size_t)n)) : juce::Image();
         if (i.isNull()) i = juce::Image(juce::Image::ARGB, 1, 1, true, juce::SoftwareImageType());
         i = juce::SoftwareImageType().convert(i);
         v.push_back(i);

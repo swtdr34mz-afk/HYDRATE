@@ -11,6 +11,7 @@
 #include "Waves.h"
 #include "ui/Lcd.h"
 #include <map>
+#include "../common/SwtdPicture.h"
 
 using namespace hyui;
 using namespace hy;
@@ -1856,7 +1857,7 @@ void Panel::paint(juce::Graphics &g)
     float full = zoomR.isEmpty() ? density : density / zoomRel;
     if (background.isNull() || (!moving && std::fabs(full - bgScale) > 0.01f)) {
         bgScale = full;
-        background = Image(Image::RGB, jmax(1, (int)std::ceil(W * full)), jmax(1, (int)std::ceil(H * full)), false);
+        background = swtd::picture(Image::RGB, jmax(1, (int)std::ceil(W * full)), jmax(1, (int)std::ceil(H * full)), false);
         Graphics bg(background);
         bg.addTransform(AffineTransform::scale(full));
         paintBackground(bg, full);
@@ -1867,7 +1868,7 @@ void Panel::paint(juce::Graphics &g)
         if (!zoomCache.isValid() || std::fabs(density - zoomScale) > 0.02f) {
             zoomScale = density;
             const float zd = jmin(density, 8.0f);
-            zoomCache = Image(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zd)), jmax(1, (int)std::ceil(zoomR.getHeight() * zd)), false);
+            zoomCache = swtd::picture(Image::RGB, jmax(1, (int)std::ceil(zoomR.getWidth() * zd)), jmax(1, (int)std::ceil(zoomR.getHeight() * zd)), false);
             Graphics zg(zoomCache);
             zg.addTransform(AffineTransform::translation(-zoomR.getX(), -zoomR.getY()).scaled(zd));
             paintBackground(zg, zd);
