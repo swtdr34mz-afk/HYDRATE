@@ -66,6 +66,7 @@ public:
         bool valid() const { return (bool)getN || (bool)press; }
     };
     void open(Module m, int page = 0);
+    juce::Point<float> cellKnob(int index) const;        /* the middle of display knob 0..7 as shown (tests) */
     std::vector<Entry> entries();                        /* the page shown: eight */
     int pages();
 

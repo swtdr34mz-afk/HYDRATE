@@ -10,6 +10,7 @@
 #include "PluginEditor.h"
 #include "ClassicPanel.h"
 #include "WindowSize.h"
+#include "Wheel.h"
 #include "Presets.h"
 #include "Params.h"
 #include "Fx.h"
@@ -161,6 +162,82 @@ int main(int argc, char **argv)
     }
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize((int)std::lround((double)ed->getWidth() * HydratePanel::H / juce::jmax(1, ed->getHeight())), HydratePanel::H);   /* (ACID is wider)*/
+    if (out == "--wheeltest") {                  /* wheel down = the next name in a list, wheel up = more of a value; in the look chosen */
+        juce::StringArray lists;
+        for (int p = 0; p < hy::NPARAM; p++)
+            if (wheel::names(p)) lists.addIfNotAlreadyThere(hy::pdef(p).shortName);
+        std::printf("lists: %s\n", lists.joinIntoString(", ").toRawUTF8());
+        int bad = 0;
+        auto run = [&](auto *cp) {
+            using P = std::remove_pointer_t<decltype(cp)>;
+            auto src = juce::Desktop::getInstance().getMainMouseSource();
+            auto roll = [&](int cell, float d) {
+                auto now = juce::Time::getCurrentTime();
+                auto at = cp->cellKnob(cell) * ((float)cp->getWidth() / (float)P::W);
+                juce::MouseEvent e(src, at, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, cp, cp, now, at, now, 1, false);
+                cp->mouseWheelMove(e, juce::MouseWheelDetails{0.0f, d, false, false, false});
+            };
+            auto check = [&](const char *what, int par, int cell, float from, float d, float want) {
+                proc.setValue(par, from);
+                roll(cell, d);
+                const float v = proc.value(par);
+                if ((want > 0.0f) != (v > from) || v == from) std::printf("%s: %g to %g\n", what, from, v), bad++;
+            };
+            for (int o = 0; o < 3; o++) {
+                const int m = o == 0 ? P::M_OSC1 : o == 1 ? P::M_OSC2 : P::M_OSC3;
+                cp->open((typename P::Module)m);
+                if (o < 2) proc.setValue(hy::pOsc(o, hy::OS_MODE), 0.0f);
+                check("wave, down", hy::pOsc(o, hy::OS_WAVE), 1, 10.0f, -0.1f, 1.0f);
+                check("wave, up", hy::pOsc(o, hy::OS_WAVE), 1, 10.0f, 0.1f, -1.0f);
+                check("semi, up", hy::pOsc(o, hy::OS_SEMI), 2, 0.0f, 0.1f, 1.0f);
+                check("semi, down", hy::pOsc(o, hy::OS_SEMI), 2, 0.0f, -0.1f, -1.0f);
+            }
+            /* every list on every page, from its first name to its last and back, one name a notch */
+            int walked = 0;
+            std::vector<bool> seen((size_t)hy::NPARAM, false);
+            for (int m = 0; m <= P::M_MOD; m++) {
+                cp->open((typename P::Module)m);
+                const int pages = cp->pages();
+                for (int pg = 0; pg < pages; pg++) {
+                    cp->open((typename P::Module)m, pg);
+                    for (int k = 0; k < 8; k++) {
+                        const auto es = cp->entries();
+                        const int q = k < (int)es.size() && es[(size_t)k].getN ? es[(size_t)k].param : -1;
+                        if (!wheel::names(q) || seen[(size_t)q]) continue;
+                        seen[(size_t)q] = true;
+                        const auto &d = hy::pdef(q);
+                        const float keep = proc.value(q);
+                        walked++;
+                        for (int dir = 1; dir >= -1; dir -= 2) {
+                            proc.setValue(q, dir > 0 ? d.lo : d.hi);
+                            int n = 0;
+                            for (float v = proc.value(q); n < 400; n++) {
+                                cp->open((typename P::Module)m, pg);
+                                if ((int)cp->entries().size() <= k || cp->entries()[(size_t)k].param != q) break;   /* (this choice changes the page) */
+                                roll(k, dir > 0 ? -0.1f : 0.1f);
+                                const float now = proc.value(q);
+                                if (now == v) {
+                                    if (v != (dir > 0 ? d.hi : d.lo)) std::printf("%s stops at %g of %g..%g\n", d.id, v, d.lo, d.hi), bad++;
+                                    break;
+                                }
+                                if (std::fabs(now - v - (float)dir) > 0.01f) { std::printf("%s: %g to %g\n", d.id, v, now); bad++; break; }
+                                v = now;
+                            }
+                        }
+                        proc.setValue(q, keep);
+                    }
+                }
+            }
+            std::printf("%d lists walked\n", walked);
+        };
+        for (auto *ch : ed->getChildren()) {
+            if (!ch->isVisible()) continue;
+            if (auto *a = dynamic_cast<classic::HydratePanel *>(ch)) run(a);
+            else if (auto *b = dynamic_cast<HydratePanel *>(ch)) run(b);
+        }
+        std::printf(bad ? "wheel test FAILED\n" : "wheel test passed\n");
+        return bad ? 1 : 0;
+    }
     if (out == "--flowtest") {                   /* ORIGINAL (skin 4): each MODULE SELECT button opens its module, up to its edges */
         classic::HydratePanel *cp = nullptr;
         for (auto *c : ed->getChildren())
@@ -323,6 +400,8 @@ int main(int argc, char **argv)
         for (auto *ch : ed->getChildren())
             if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch); cp && cp->isVisible())
                 cp->open(classic::HydratePanel::M_F1);
+    if (auto *sp = std::getenv("SPREAD"))                /* SPREAD=0..1: VOICE SPREAD there */
+        proc.apvts.getParameter("spread")->setValueNotifyingHost((float)std::atof(sp));
     if (auto *l = std::getenv("LAYOUT"))                 /* LAYOUT=1: the LAYOUT button pressed; 2: MAIN SYSTEMS dropped onto the last column too */
         for (auto *ch : ed->getChildren())
             if (auto *cp = dynamic_cast<classic::HydratePanel *>(ch); cp && cp->isVisible()) {
