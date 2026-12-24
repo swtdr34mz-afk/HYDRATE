@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Turning a knob or automating it is smooth now: levels, effects and modulation amounts no longer move in small steps <!-- no-announce -->
 
 ## 3.8
 - VOICE SPREAD and MASTER VOLUME: the pointer lights up when they are off their default, like on every other knob (all skins)

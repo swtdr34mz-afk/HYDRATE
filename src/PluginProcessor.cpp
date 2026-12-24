@@ -361,6 +361,10 @@ bool HydrateProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 
 void HydrateProcessor::prepareToPlay(double sampleRate, int)
 {
+    glide.prepare(sampleRate, prm);
+    for (int i = 0; i < NPARAM; i++)
+        if (params()[(size_t)i].kind == K_WAVE)
+            glide.stay(i);                      /* (a wave of the list, not the ones between) */
     uiMidi.reset(sampleRate);
     engine.prepare(sampleRate);
     Patch cur = currentPatch();
@@ -455,8 +459,10 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
             pendingSet.store(true);                              /* busy: the next block */
         else {
             engine.setPatch(p);
-            for (int i = 0; i < NPARAM; i++)
+            for (int i = 0; i < NPARAM; i++) {
                 sent[i] = p.v[i];
+                glide.to(i, p.v[i], true);              /* (a whole patch: no gliding) */
+            }
         }
     }
     if (stepsDirty.load()) {
@@ -471,10 +477,12 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
     for (int i = 0; i < NPARAM; i++) {
         float v = value(i);
         if (v != sent[i]) {
-            engine.setParam(i, v);
+            if (!glide.to(i, v))
+                engine.setParam(i, v);
             sent[i] = v;
         }
     }
+    glide.settle([&](int i, float v) { engine.setParam(i, v); });
     int voices = apvts.getRawParameterValue("voices")->load() > 0.5f ? 16 : 8;
     if (voices != sentVoices) {
         engine.setVoices(voices);
@@ -512,16 +520,20 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
     keyboardState.processNextMidiBuffer(midi, 0, n, true);
 
     int done = 0;
+    auto render = [&](int from, int len) {
+        glide.render(len, [&](int i, float v) { engine.setParam(i, v); },
+                     [&](int at, int k) { engine.render(L + from + at, R + from + at, k); });
+    };
     for (const auto meta : midi) {
         int at = juce::jlimit(0, n, meta.samplePosition);
         if (at > done) {
-            engine.render(L + done, R + done, at - done);
+            render(done, at - done);
             done = at;
         }
         handleMidi(meta.getMessage());
     }
     if (n > done)
-        engine.render(L + done, R + done, n - done);
+        render(done, n - done);
 
     for (int v = 0; v < MAXV; v++)
         voiceLevel[v].store(engine.voiceLevel(v), std::memory_order_relaxed);

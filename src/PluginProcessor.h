@@ -6,6 +6,7 @@
  * mod matrix), the host's tempo and position for the arp, the synced LFOs, envelopes and delay. */
 #pragma once
 #include <memory>
+#include "../common/SwtdGlide.h"
 #include "SwtdGesture.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
@@ -126,6 +127,7 @@ private:
     juce::RangedAudioParameter *prm[hy::NPARAM] = {};
     std::atomic<float> *raw[hy::NPARAM] = {};
     float sent[hy::NPARAM] = {};
+    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
     int sentVoices = -1;
     int program = 0;
     float lastGain = -1.0f;
