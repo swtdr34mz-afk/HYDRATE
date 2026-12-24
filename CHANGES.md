@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
 
 ## 3.8
 - VOICE SPREAD and MASTER VOLUME: the pointer lights up when they are off their default, like on every other knob (all skins)
