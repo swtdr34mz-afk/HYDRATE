@@ -46,7 +46,8 @@ public:
     const Patch &patch() const { return pat; }
     void setParam(int p, float v);
     void setStep(int lfo, int step, float v);
-    void setVoices(int n);
+    void setVoices(int n);           /* 8 or 16 (less with a limit) */
+    void setVoiceLimit(int n) { vLimit = n < 1 ? 1 : n > MAXV ? MAXV : n; }   /* never more voices than this at once (MAXV: no limit); before setVoices */
     void setQuality(int q) { os = q ? 2 : 1; }
     /* LOW SPLIT: keys below the split note play one mono voice of their own (the last voice), the rest the patch as usual */
     void setSplit(bool on, int note);
@@ -141,7 +142,7 @@ private:
     };
     struct Voice {
         int idx = 0;                 /* its place (VoiceMod, the stereo spread) */
-        bool active = false, gate = false, sus = false, sost = false;
+        bool active = false, gate = false, sus = false, sost = false, leave = false;   /* leave: over the limit, on its way out */
         int note = -1, key = -1;     /* key: what plays it (a key, the arp's) */
         int ch = 0;                  /* MPE: its channel; its own bend and slide (around 0.5) */
         float mbend = 0.0f, mslide = 0.0f;
@@ -202,7 +203,8 @@ public:
 private:
     Voice ghost;                     /* the modulation with no voice playing: the global parameters' */
     const float *gval = nullptr;     /* the global parameters as modulated now */
-    int nVoices = 8, os = 2;
+    int nVoices = 8, baseVoices = 8, vLimit = MAXV, os = 2;
+    void fitVoices();
     float sr = 44100.0f;
     uint32_t ageN = 0, rseed = 0x2545F491u;
     int rotNext = 0, lastVoice = -1;

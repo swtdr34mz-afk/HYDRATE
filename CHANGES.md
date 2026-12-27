@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- VOICE LIMIT, from 1 to all 16 voices, for a computer that is short of power: VOICE, page 3, in both layouts. Off as it comes, kept with your project and not with the sound. <!-- no-announce -->
+- Switching between 8 and 16 voices, or LOW SPLIT, while notes sound: the voices that go fade out, no clicks. <!-- no-announce -->
 
 ## 3.9
 - Turning a knob or automating it is smooth now: levels, effects and modulation amounts no longer move in small steps <!-- no-announce -->

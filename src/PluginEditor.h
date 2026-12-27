@@ -61,6 +61,7 @@ public:
         std::function<void()> press;                     /* its Control button */
         std::function<bool()> lit;
         int param = -1;
+        juce::RangedAudioParameter *host = nullptr;    /* no patch parameter: the instrument's (VOICE LIMIT) */
         float stepN = 0.0f, defN = 0.0f;
         bool bip = false, editSecond = false;
         bool valid() const { return (bool)getN || (bool)press; }

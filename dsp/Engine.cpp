@@ -107,13 +107,24 @@ void Engine::setStep(int l, int s, float x)
 }
 void Engine::setVoices(int n)
 {
-    n = n > 8 ? 16 : 8;
+    baseVoices = n > 8 ? 16 : 8;
+    fitVoices();
+}
+
+/* the voices there are: 8 or 16, VOICE LIMIT; with LOW SPLIT the bass and one more, at least */
+void Engine::fitVoices()
+{
+    const int n = std::max(std::min(baseVoices, vLimit), splitOn ? 2 : 1);
     if (n == nVoices)
         return;
-    for (int i = n; i < MAXV; i++)
-        V[i].active = V[i].gate = false;
-    if (splitOn && V[nVoices - 1].active) {
-        V[nVoices - 1].active = V[nVoices - 1].gate = false;
+    for (int i = n; i < MAXV; i++)               /* (the voices above it: out in 5 ms) */
+        if (V[i].active) {
+            V[i].gate = V[i].sus = V[i].sost = false;
+            V[i].leave = true;
+        }
+    if (splitOn && V[bassIdx()].active) {        /* the bass moves to another voice: this one lets go */
+        V[bassIdx()].gate = false;
+        V[bassIdx()].leave = true;
         bassN = 0;
     }
     nVoices = n;
@@ -132,6 +143,7 @@ void Engine::setSplit(bool on, int note)
     bassN = 0;
     splitOn = on;
     rotNext = 0;
+    fitVoices();
 }
 void Engine::bassDown(int note, float vel)
 {
@@ -456,6 +468,7 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, float det, bool 
     v.gate = true;
     v.sus = false;
     v.sost = false;
+    v.leave = false;
     v.age = ++ageN;
     liveV = &v;
     liveAge = v.age;
@@ -1524,6 +1537,7 @@ void Engine::voiceRender(Voice &v, float *L, float *R)
     width += (1.0f - width) * spread;              /* VOICE SPREAD opens the field further */
     float pl = minf(1.0f, 1.0f - v.panPos * width), pr = minf(1.0f, 1.0f + v.panPos * width);
     float pk = 0.0f;
+    const float leaveK = 1.0f / (0.005f * sr);
     for (int i = 0; i < CH; i++) {
         float l, r;
         if (os == 2) {
@@ -1534,7 +1548,7 @@ void Engine::voiceRender(Voice &v, float *L, float *R)
             r = out[1][i];
         }
         v.amp += ampI;
-        v.fadeIn = minf(1.0f, v.fadeIn + v.fadeK);
+        v.fadeIn = v.leave ? maxf(0.0f, v.fadeIn - leaveK) : minf(1.0f, v.fadeIn + v.fadeK);
         float a = v.amp * v.fadeIn;
         L[i] += l * a * pl;
         R[i] += r * a * pr;
@@ -1894,7 +1908,7 @@ void Engine::tapTrigger(int e)
 int Engine::voicesSounding() const
 {
     int n = 0;
-    for (int i = 0; i < nVoices; i++)
+    for (int i = 0; i < MAXV; i++)
         if (V[i].active)
             n++;
     return n;
@@ -1923,7 +1937,7 @@ void Engine::chunk()
     /* the voices */
     int newest = -1;
     uint32_t best = 0;
-    for (int i = 0; i < nVoices; i++) {
+    for (int i = 0; i < MAXV; i++) {             /* (all of them: fewer voices now, and the rest still go out) */
         Voice &v = V[i];
         if (!v.active)
             continue;
@@ -1949,7 +1963,8 @@ void Engine::chunk()
         modulate(v);
         voiceSetup(v);
         voiceRender(v, bufL, bufR);
-        if (v.env[1].st == ES_IDLE && v.amp < 1e-5f) {
+        if ((v.env[1].st == ES_IDLE && v.amp < 1e-5f) || (v.leave && v.fadeIn <= 0.0f)) {
+            v.leave = false;
             v.active = false;
             v.gate = false;
         }
