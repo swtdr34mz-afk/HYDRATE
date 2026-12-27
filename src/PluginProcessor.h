@@ -128,7 +128,6 @@ private:
     std::atomic<float> *raw[hy::NPARAM] = {};
     float sent[hy::NPARAM] = {};
     swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
-    int sentVoices = -1;
     int program = 0;
     float lastGain = -1.0f;
     std::atomic<bool> panicPending{false};

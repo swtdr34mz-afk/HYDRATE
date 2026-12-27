@@ -148,4 +148,5 @@ static const swtd::TipText kTips[] = {
     { "FILTER 2 BUTTON", u8"The knobs turn filter 2." },
     { "MACROS KNOB", u8"The macro: turn it." },
     { "MACROS BUTTON", u8"Switches the macro's button value on or off." },
+    { "VOICE LIMIT", u8"Never more voices than this at once: less CPU. Kept with your project, not with the sound." },
 };

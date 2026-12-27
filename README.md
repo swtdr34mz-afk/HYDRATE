@@ -128,7 +128,7 @@ Eigene Patches (SAVE) landen in `Dokumente/DURST/Patches` (wenn Windows den Ordn
   Swing, Gate, Length, Step Offset, Latch, Clock Lock; follows the DAW's tempo (HOST SYNC).
 - **Effects**: Pre-FX and Post-FX (Chorus, Flanger, Rotary, Phaser, Lo-Fi, Tremolo, EQ, Compressor, Distort, with
   their presets), Delay (Basic Mono / Stereo, Pan, LRC, Reverse), Reverb (Hall, Room, Plate, Cloud; Freeze).
-- **8 or 16 voices** (SETUP), **QUALITY** HIGH (voices at 2x the rate) or ECO.
+- **8 or 16 voices** (SETUP), **VOICE LIMIT** (VOICE, page 3: never more than 1 .. 15 at once, less CPU), **QUALITY** HIGH (voices at 2x the rate) or ECO.
 - **VOICE SPREAD** (SETUP, beside MASTER VOLUME): spreads the voices across the stereo field, with a little detune
   (up to ±7 cents) and filter variation per note. Saved with the project, not the patch.
 - **RANDOM** (PATCH): every press a new sound - wave, mutants, filters, envelopes, LFOs and four mod

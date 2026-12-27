@@ -613,6 +613,62 @@ int main()
         CHECK(dab > 1.0, "VCM on must change the sound");
         CHECK(dbc == 0.0, "VCM must be repeatable");
     }
+    {   /* VOICE LIMIT: turned down while they sound, the voices above it go; then never more than that, and never silence */
+        Engine e;
+        e.prepare(48000.0f);
+        Patch q;
+        patchInit(q);
+        e.setPatch(q);
+        e.setVoices(16);
+        std::vector<float> l(512), r(512);
+        auto go = [&](float sec) {
+            double e2 = 0;
+            const int n = (int)(sec * 48000.0f / 512.0f);
+            for (int i = 0; i < n; i++) {
+                e.render(l.data(), r.data(), 512);
+                for (float x : l) e2 += std::isfinite(x) ? (double)x * x : 1e9;
+            }
+            return (float)std::sqrt(e2 / std::max(1, n * 512));
+        };
+        for (int k = 0; k < MAXV; k++) e.noteOn(36 + k * 2, 0.8f);
+        go(0.3f);
+        const int all = e.voicesSounding();
+        (e.setVoiceLimit(3), e.setVoices(16));
+        go(4.0f);
+        const int few = e.voicesSounding();
+        std::printf("  voice limit: %d voices, 3 with the limit at 3: %d\n", all, few);
+        CHECK(all > 3 && few >= 1 && few <= 3, "voice limit 3 while MAXV keys sound");
+        for (int k = 0; k < MAXV; k++) e.noteOff(36 + k * 2);
+        for (int cap = 1; cap <= 5; cap++) {
+            (e.setVoiceLimit(cap), e.setVoices(16));
+            for (int k = 0; k < 9; k++) {
+                e.noteOn(40 + k * 3, 0.8f);
+                go(0.05f);
+                if (k & 1) e.noteOff(40 + k * 3);
+            }
+            go(1.0f);
+            const int most = e.voicesSounding();
+            const float lvl = go(0.2f);
+            CHECK(most <= std::max(cap, 1), "voice limit: more voices than it allows");
+            CHECK(lvl > 0.0005f && lvl < 2.0f, "voice limit: no sound");
+            for (int k = 0; k < 9; k++) e.noteOff(40 + k * 3);
+        }
+        go(3.0f);
+        (e.setVoiceLimit(MAXV), e.setVoices(16));
+        for (int k = 0; k < MAXV; k++) e.noteOn(36 + k * 2, 0.8f);
+        go(0.3f);
+        CHECK(e.voicesSounding() == all, "voice limit off again: all the voices are back");
+        /* LOW SPLIT with a limit of one: the bass and one more, and nothing breaks when it is switched while they play */
+        e.setVoiceLimit(1), e.setVoices(16);
+        for (int k = 0; k < 6; k++) {
+            e.setSplit((k & 1) == 0, 60);
+            e.noteOn(40 + k, 0.8f), e.noteOn(64 + k, 0.8f);
+            go(0.2f);
+            CHECK(e.voicesSounding() >= 1 && e.voicesSounding() <= 3, "low split, limit 1: %d voices", e.voicesSounding());
+            e.noteOff(40 + k), e.noteOff(64 + k);
+        }
+        CHECK(go(0.1f) < 2.0f, "low split, limit 1: broken sound");
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

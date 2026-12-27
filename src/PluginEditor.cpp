@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (HYDRATE) */
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
+#include "VoiceLimit.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "ShapePreview.h"
@@ -344,7 +345,7 @@ std::vector<Panel::Entry> Panel::entries()
                 e[5] = param(P_VO_GTIME); e[6] = param(P_VO_GCURVE); e[7] = param(P_VO_GLEGATO);
             }
         } else if (pg == 2) {
-            e[0] = param(P_VO_KEY); e[1] = param(P_VO_SCALE); e[4] = param(P_VO_SUSPED);
+            e[0] = param(P_VO_KEY); e[1] = param(P_VO_SCALE); e[2] = voiceLimitEntry<Entry>(proc.apvts); e[4] = param(P_VO_SUSPED);
             Entry w;
             w.label = "VoiceMod";
             w.text = [] { return juce::String("Edit..."); };
@@ -921,6 +922,8 @@ juce::AudioProcessorParameter *Panel::hostParamFor(const Ctl &c)
         auto es = entries();
         if ((size_t)c.index < es.size() && es[(size_t)c.index].param >= 0)
             return proc.param(es[(size_t)c.index].param);
+        if ((size_t)c.index < es.size() && es[(size_t)c.index].host != nullptr)
+            return es[(size_t)c.index].host;
     }
     return nullptr;
 }
@@ -1015,10 +1018,12 @@ void Panel::mouseDown(const juce::MouseEvent &ev)
         auto es = entries();
         const Entry &e = es[(size_t)c.index];
         touched = c.index;
-        if (e.getN && e.param >= 0) {
+        if (e.getN && (e.param >= 0 || e.host != nullptr)) {
             auto sc = getTransform().mat00;
             auto r = getScreenBounds().getTopLeft() + juce::Point<int>((int)(c.r.getX() * sc), (int)(c.r.getBottom() * sc));
-            menuFor(e, juce::Rectangle<int>(r.x, r.y, (int)(c.r.getWidth() * sc), 2));
+            const auto at = juce::Rectangle<int>(r.x, r.y, (int)(c.r.getWidth() * sc), 2);
+            if (e.host != nullptr) voiceLimitMenu(e.host, *this, at);
+            else menuFor(e, at);
         } else if (e.press)
             e.press();
         break;
