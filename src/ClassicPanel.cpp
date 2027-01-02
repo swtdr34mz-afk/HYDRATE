@@ -1624,7 +1624,8 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     m.addSeparator();
     m.addItem(10002, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     m.addItem(10003, "HW LINK: your Hydrasynth ...", true, proc.hwLink.following());
-    m.showMenuAsync(menuOptions(screen), [this, screen](int r) {
+    m.showMenuAsync(menuOptions(screen), [this, screen, here = juce::Component::SafePointer<juce::Component>(this)](int r) {
+        if (r == 0 || here == nullptr) return;   /* (nothing chosen, or the window was closed under the open menu: this is gone) */
         if (r == 10003)
             juce::CallOutBox::launchAsynchronously(proc.hwLink.makePanel(), screen, nullptr);
         else if (r == 10002)

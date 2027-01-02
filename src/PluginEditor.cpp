@@ -1307,7 +1307,8 @@ void Panel::programMenu(juce::Rectangle<int> screen)
             vm.addItem(900100 + k, k == 0 ? juce::String("OFF") : juce::String(k * 25) + " %", true, std::abs(vcur - (float)(k * 25)) < 12.5f);
         m.addSubMenu("VCM (each voice its own character)", vm);
     }
-    m.showMenuAsync(menuOptions(screen), [this, screen](int r) {
+    m.showMenuAsync(menuOptions(screen), [this, screen, here = juce::Component::SafePointer<juce::Component>(this)](int r) {
+        if (r == 0 || here == nullptr) return;   /* (nothing chosen, or the window was closed under the open menu: this is gone) */
         if (r >= 900100 && r <= 900104) {
             if (auto *vp = proc.apvts.getParameter("vcm")) vp->setValueNotifyingHost(vp->convertTo0to1((float)((r - 900100) * 25)));
             return;
