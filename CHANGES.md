@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Closing the plugin window while a menu is open no longer risks a crash <!-- no-announce -->
 
 ## 4.0
 - VOICE LIMIT, from 1 to all 16 voices, for a computer that is short of power: VOICE, page 3, in both layouts. Off as it comes, kept with your project and not with the sound. <!-- no-announce -->
